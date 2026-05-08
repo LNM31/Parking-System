@@ -14,4 +14,9 @@ while True:
 		camera.capture_file(path)
 		print(f"Picture saved at {path}")
 	elif key == 'q':
-		print
+		print("Existing..")
+		break
+		
+camera.stop()		
+		
+		
