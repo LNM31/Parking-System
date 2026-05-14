@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Modele EasyOCR (descarcate local, nu se commiteaza)
+L4/models/

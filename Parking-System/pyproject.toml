@@ -8,4 +8,6 @@ dependencies = [
     "imutils>=0.5.4",
     "opencv-python>=4.13.0.92",
     "pytesseract>=0.3.13",
+    "rapidocr-onnxruntime>=1.4",
 ]
+

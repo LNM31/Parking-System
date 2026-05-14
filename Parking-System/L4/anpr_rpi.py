@@ -10,7 +10,7 @@ import time
 import re
 import cv2
 import numpy as np
-import easyocr
+from rapidocr_onnxruntime import RapidOCR
 from picamera2 import Picamera2
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'L1'))
@@ -20,7 +20,6 @@ from labmagna import parse_and_validate_plate
 RESOLUTION       = (1280, 720)
 CAPTURE_INTERVAL = 2.0        # secunde intre capturi
 MIN_CONFIDENCE   = 0.25       # prag minim EasyOCR
-MODELS_DIR       = os.path.expanduser("~/.EasyOCR")
 DEBUG_DIR        = os.path.join(os.path.dirname(__file__), "debug")
 SAVE_DEBUG       = True       # salveaza imagine pentru fiecare detectie valida
 
@@ -39,15 +38,10 @@ def init_camera():
 
 
 def init_ocr():
-    print("Initializare EasyOCR (prima rulare descarca modelele ~100MB)...")
-    reader = easyocr.Reader(
-        ['en'],
-        gpu=False,
-        model_storage_directory=MODELS_DIR,
-        verbose=False
-    )
-    print("EasyOCR gata.")
-    return reader
+    print("Initializare RapidOCR (prima rulare descarca modelele ~25MB)...")
+    engine = RapidOCR()
+    print("RapidOCR gata.")
+    return engine
 
 
 # ─── Procesare imagine ────────────────────────────────────────────────────────
@@ -108,7 +102,7 @@ def run():
         os.makedirs(DEBUG_DIR, exist_ok=True)
 
     cam    = init_camera()
-    reader = init_ocr()
+    engine = init_ocr()
 
     print("\n=== ANPR activ | Ctrl+C pentru oprire ===\n")
 
@@ -121,7 +115,8 @@ def run():
             roi    = find_plate_roi(gray)
             target = roi if roi is not None else gray
 
-            results    = reader.readtext(target)
+            ocr_result, _ = engine(target)
+            results    = ocr_result if ocr_result is not None else []
             candidates = extract_candidates(results)
 
             if not candidates:
