@@ -10,7 +10,7 @@ while True:
 	key = input("> ").strip().lower()
 	
 	if key == 'p':
-		path = "/home/ladsrpi/Desktop/poza.jpg"
+		path = "L3/masina.png"
 		camera.capture_file(path)
 		print(f"Picture saved at {path}")
 	elif key == 'q':

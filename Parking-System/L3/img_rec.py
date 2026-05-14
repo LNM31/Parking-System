@@ -3,11 +3,12 @@ import imutils
 import numpy as np
 import pytesseract
 
-# pytesseract.pytesseract.tesseract_cmd = r"/usr/bin/tesseract"
+pytesseract.pytesseract.tesseract_cmd = r"/usr/bin/tesseract"
 # pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
 # image_path = r"/home/alex/Magna-Echipa-1/masina.png"
-image_path = r"/home/ladsrpi/Magna-Echipa-1/Parking-System/L2/masina.png"
+# image_path = r"/home/ladsrpi/Magna-Echipa-1/Parking-System/L2/masina.png"
+image_path = r"/home/ladsrpi/Magna-Echipa-1/Parking-System/L3/masina.png"
 # image_path = r"C:\Users\lican\OneDrive - Universitatea Politehnica Timisoara\Embedded\Magna\Parking-System\L2\masina.png"
 
 #Read original image
