@@ -10,7 +10,17 @@ import time
 import re
 import cv2
 import numpy as np
+
+# ORT scrie warninguri de GPU direct pe fd 2 (C++), inainte ca Python sa ruleze.
+# Redirectam fd-ul la nivel OS pe durata importului.
+_devnull = os.open(os.devnull, os.O_WRONLY)
+_stderr  = os.dup(2)
+os.dup2(_devnull, 2)
+os.close(_devnull)
+import onnxruntime as ort
 from rapidocr_onnxruntime import RapidOCR
+os.dup2(_stderr, 2)
+os.close(_stderr)
 from picamera2 import Picamera2
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'L1'))
