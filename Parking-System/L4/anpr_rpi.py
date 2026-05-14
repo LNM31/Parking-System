@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""
+L4 - ANPR cu EasyOCR pe Raspberry Pi 4B
+Camera clasica RPi (CSI) + EasyOCR local + validare numere RO din L1
+"""
+
+import sys
+import os
+import time
+import re
+import cv2
+import numpy as np
+import easyocr
+from picamera2 import Picamera2
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'L1'))
+from labmagna import parse_and_validate_plate
+
+# ─── Configurare ──────────────────────────────────────────────────────────────
+RESOLUTION       = (1280, 720)
+CAPTURE_INTERVAL = 2.0        # secunde intre capturi
+MIN_CONFIDENCE   = 0.25       # prag minim EasyOCR
+MODELS_DIR       = os.path.expanduser("~/.EasyOCR")
+DEBUG_DIR        = os.path.join(os.path.dirname(__file__), "debug")
+SAVE_DEBUG       = True       # salveaza imagine pentru fiecare detectie valida
+
+
+# ─── Initializare ─────────────────────────────────────────────────────────────
+def init_camera():
+    cam = Picamera2()
+    cfg = cam.create_still_configuration(
+        main={"size": RESOLUTION, "format": "RGB888"}
+    )
+    cam.configure(cfg)
+    cam.start()
+    time.sleep(2)
+    print("Camera pornita.")
+    return cam
+
+
+def init_ocr():
+    print("Initializare EasyOCR (prima rulare descarca modelele ~100MB)...")
+    reader = easyocr.Reader(
+        ['en'],
+        gpu=False,
+        model_storage_directory=MODELS_DIR,
+        verbose=False
+    )
+    print("EasyOCR gata.")
+    return reader
+
+
+# ─── Procesare imagine ────────────────────────────────────────────────────────
+def preprocess(frame_rgb):
+    """Grayscale + contrast adaptiv + filtru bilateral (L2/L3)."""
+    gray  = cv2.cvtColor(frame_rgb, cv2.COLOR_RGB2GRAY)
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    gray  = clahe.apply(gray)
+    gray  = cv2.bilateralFilter(gray, 11, 17, 17)
+    return gray
+
+
+def find_plate_roi(gray):
+    """
+    Detectie contururi dreptunghiulare (metoda L2/L3).
+    Returneaza crop-ul placutei sau None daca nu gaseste.
+    """
+    edged = cv2.Canny(gray, 30, 200)
+    cnts, _ = cv2.findContours(edged.copy(), cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
+    cnts = sorted(cnts, key=cv2.contourArea, reverse=True)[:10]
+
+    for c in cnts:
+        peri   = cv2.arcLength(c, True)
+        approx = cv2.approxPolyDP(c, 0.018 * peri, True)
+        if len(approx) != 4:
+            continue
+
+        mask = np.zeros(gray.shape, np.uint8)
+        cv2.drawContours(mask, [approx], 0, 255, -1)
+        xs, ys = np.where(mask == 255)
+        if len(xs) == 0:
+            continue
+
+        cropped = gray[xs.min():xs.max() + 1, ys.min():ys.max() + 1]
+        h, w = cropped.shape
+        # Proportii tipice placuta: latime/inaltime intre 2 si 10
+        if w > 80 and h > 20 and 2.0 < w / h < 10.0:
+            return cropped
+
+    return None
+
+
+def extract_candidates(ocr_results):
+    """Filtreaza rezultatele EasyOCR la lungimi compatibile cu placute RO."""
+    candidates = []
+    for (_, text, confidence) in ocr_results:
+        if confidence < MIN_CONFIDENCE:
+            continue
+        clean = re.sub(r'[^A-Z0-9]', '', text.upper())
+        if 5 <= len(clean) <= 9:
+            candidates.append((clean, round(confidence, 2)))
+    return candidates
+
+
+# ─── Loop principal ───────────────────────────────────────────────────────────
+def run():
+    if SAVE_DEBUG:
+        os.makedirs(DEBUG_DIR, exist_ok=True)
+
+    cam    = init_camera()
+    reader = init_ocr()
+
+    print("\n=== ANPR activ | Ctrl+C pentru oprire ===\n")
+
+    try:
+        while True:
+            frame = cam.capture_array()
+            gray  = preprocess(frame)
+
+            # Incearca detectia pe ROI (mai rapid); fallback pe imaginea intreaga
+            roi    = find_plate_roi(gray)
+            target = roi if roi is not None else gray
+
+            results    = reader.readtext(target)
+            candidates = extract_candidates(results)
+
+            if not candidates:
+                time.sleep(CAPTURE_INTERVAL)
+                continue
+
+            for raw, conf in candidates:
+                is_valid, plate, plate_type = parse_and_validate_plate(raw)
+                ts = time.strftime('%H:%M:%S')
+
+                if is_valid:
+                    print(f"[{ts}] VALID   {plate}  ({plate_type})  |  conf OCR: {conf}")
+                    if SAVE_DEBUG:
+                        fname    = f"{int(time.time())}_{plate.replace(' ', '_')}.jpg"
+                        out_path = os.path.join(DEBUG_DIR, fname)
+                        cv2.imwrite(out_path, cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+                else:
+                    print(f"[{ts}] INVALID '{raw}'  —  {plate_type}")
+
+            time.sleep(CAPTURE_INTERVAL)
+
+    except KeyboardInterrupt:
+        print("\nOprire ANPR.")
+    finally:
+        cam.stop()
+
+
+if __name__ == "__main__":
+    run()
