@@ -31,7 +31,7 @@ RESOLUTION       = (1280, 720)
 CAPTURE_INTERVAL = 2.0        # secunde intre capturi
 MIN_CONFIDENCE   = 0.25       # prag minim EasyOCR
 DEBUG_DIR        = os.path.join(os.path.dirname(__file__), "debug")
-SAVE_DEBUG       = True       # salveaza imagine pentru fiecare detectie valida
+SAVE_DEBUG       = False       # salveaza imagine pentru fiecare detectie valida
 
 
 # ─── Initializare ─────────────────────────────────────────────────────────────
@@ -52,6 +52,17 @@ def init_ocr():
     engine = RapidOCR()
     print("RapidOCR gata.")
     return engine
+
+
+# ─── Debug ────────────────────────────────────────────────────────────────────
+def save_debug_image(frame, plate):
+    os.makedirs(DEBUG_DIR, exist_ok=True)
+    saved = [f for f in os.listdir(DEBUG_DIR) if f.endswith('.jpg')]
+    if len(saved) >= 2:
+        for f in saved:
+            os.remove(os.path.join(DEBUG_DIR, f))
+    fname = f"{int(time.time())}_{plate.replace(' ', '_')}.jpg"
+    cv2.imwrite(os.path.join(DEBUG_DIR, fname), cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
 
 
 # ─── Procesare imagine ────────────────────────────────────────────────────────
@@ -108,9 +119,6 @@ def extract_candidates(ocr_results):
 
 # ─── Loop principal ───────────────────────────────────────────────────────────
 def run():
-    if SAVE_DEBUG:
-        os.makedirs(DEBUG_DIR, exist_ok=True)
-
     cam    = init_camera()
     engine = init_ocr()
 
@@ -140,9 +148,7 @@ def run():
                 if is_valid:
                     print(f"[{ts}] VALID   {plate}  ({plate_type})  |  conf OCR: {conf}")
                     if SAVE_DEBUG:
-                        fname    = f"{int(time.time())}_{plate.replace(' ', '_')}.jpg"
-                        out_path = os.path.join(DEBUG_DIR, fname)
-                        cv2.imwrite(out_path, cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+                        save_debug_image(frame, plate)
                 else:
                     print(f"[{ts}] INVALID '{raw}'  —  {plate_type}")
 
