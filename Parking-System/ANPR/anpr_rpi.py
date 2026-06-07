@@ -46,7 +46,10 @@ def init_camera():
 
 def init_ocr():
     print("Initializare RapidOCR (prima rulare descarca modelele ~25MB)...")
-    engine = RapidOCR()
+    # Limitam OCR-ul la 2 core-uri (din 4): det->cls->rec ruleaza secvential,
+    # deci varful e ~200% in loc de ~350%, lasand 2 core-uri libere pentru
+    # comunicarea UART cu Arduino si pentru MariaDB.
+    engine = RapidOCR(intra_op_num_threads=2, inter_op_num_threads=1)
     print("RapidOCR gata.")
     return engine
 
