@@ -1,10 +1,12 @@
 from pydantic import BaseModel, EmailStr
 from typing import List, Optional
+from datetime import datetime
 
 class CarBase(BaseModel):
     plate_nr: str
-    mark: str
-    parking_spot: Optional[int] = None
+    mark: Optional[str] = None
+    is_default: bool = False
+    nickname: Optional[str] = None
 
 class CarCreate(CarBase):
     pass
@@ -12,7 +14,8 @@ class CarCreate(CarBase):
 class CarUpdate(BaseModel):
     plate_nr: Optional[str] = None
     mark: Optional[str] = None
-    parking_spot: Optional[int] = None
+    is_default: Optional[bool] = None
+    nickname: Optional[str] = None
 
 class Car(CarBase):
     id: int
@@ -31,7 +34,7 @@ class UserCreate(UserBase):
 
 class User(UserBase):
     id: int
-    is_premium: bool
+    created_at: datetime
     cars: List[Car] = []
 
     class Config:

@@ -1,13 +1,38 @@
-import React, { useContext, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import React, { useContext, useState, useCallback, useLayoutEffect } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert, SafeAreaView } from 'react-native';
 import { AuthContext } from '../AuthContext';
 import { apiFetch } from '../api';
 import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 
 const HomeScreen = ({ navigation }) => {
-  const { userInfo, logout } = useContext(AuthContext);
+  const { logout } = useContext(AuthContext);
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      title: 'My Vehicles',
+      headerTitleAlign: 'center',
+      headerStyle: { backgroundColor: '#FAFAFA' },
+      headerShadowVisible: false,
+      headerTitleStyle: {
+        fontSize: 18,
+        fontWeight: '700',
+        color: '#1C2A3A',
+      },
+      headerLeft: () => (
+         <TouchableOpacity style={{ marginLeft: 16 }} onPress={() => navigation.canGoBack() ? navigation.goBack() : logout()}>
+            <Ionicons name={navigation.canGoBack() ? "arrow-back" : "log-out-outline"} size={24} color="#1C2A3A" />
+         </TouchableOpacity>
+      ),
+      headerRight: () => (
+         <TouchableOpacity style={{ marginRight: 16 }} onPress={() => navigation.navigate('CarDetail')}>
+            <Ionicons name="add" size={28} color="#C9A25B" />
+         </TouchableOpacity>
+      )
+    });
+  }, [navigation, logout]);
 
   const fetchCars = async () => {
     try {
@@ -15,7 +40,7 @@ const HomeScreen = ({ navigation }) => {
       const data = await apiFetch('/cars/');
       setCars(data);
     } catch (e) {
-      Alert.alert('Error', 'Failed to fetch cars');
+      Alert.alert('Error', 'Failed to fetch vehicles');
     } finally {
       setLoading(false);
     }
@@ -32,154 +57,245 @@ const HomeScreen = ({ navigation }) => {
       style={styles.card}
       onPress={() => navigation.navigate('CarDetail', { car: item })}
     >
-      <View style={styles.cardHeader}>
-        <Text style={styles.plate}>{item.plate_nr}</Text>
-        <Text style={styles.mark}>{item.mark}</Text>
+      <View style={styles.cardLeft}>
+        <View style={styles.countryPatch}>
+          <View style={styles.euStarsContainer}>
+            <Ionicons name="star" size={4} color="#FFD700" />
+            <Ionicons name="star" size={4} color="#FFD700" />
+            <Ionicons name="star" size={4} color="#FFD700" />
+          </View>
+          <Text style={styles.countryText}>RO</Text>
+        </View>
+        <View style={styles.cardTextContainer}>
+          <Text style={styles.plate}>{item.plate_nr}</Text>
+          <Text style={styles.nickname}>{item.nickname || item.mark || 'Vehicle'}</Text>
+        </View>
       </View>
-      {item.parking_spot !== null && (
-        <Text style={styles.parking}>Parking Spot: {item.parking_spot}</Text>
-      )}
+      
+      <View style={styles.cardRight}>
+        {item.is_default && (
+          <View style={styles.primaryBadge}>
+            <Text style={styles.primaryBadgeText}>Primary</Text>
+          </View>
+        )}
+        <TouchableOpacity style={styles.optionsBtn} onPress={() => navigation.navigate('CarDetail', { car: item })}>
+          <Ionicons name="ellipsis-vertical" size={20} color="#1C2A3A" />
+        </TouchableOpacity>
+      </View>
     </TouchableOpacity>
   );
 
-  return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.welcome}>Hi, {userInfo?.name}</Text>
-          <Text style={styles.status}>
-            Status: {userInfo?.is_premium ? 'Premium' : 'Standard'}
-          </Text>
-        </View>
-        <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.listContainer}>
-        <Text style={styles.sectionTitle}>Your Cars</Text>
-        {loading ? (
-          <ActivityIndicator style={{ marginTop: 20 }} />
-        ) : cars.length === 0 ? (
-          <Text style={styles.emptyText}>No cars added yet.</Text>
-        ) : (
-          <FlatList
-            data={cars}
-            keyExtractor={(item) => item.id.toString()}
-            renderItem={renderItem}
-            contentContainerStyle={styles.listContent}
-          />
-        )}
-      </View>
-
-      <TouchableOpacity
-        style={styles.addButton}
-        onPress={() => navigation.navigate('CarDetail')}
-      >
-        <Text style={styles.addButtonText}>Add Car</Text>
-      </TouchableOpacity>
+  const renderHeader = () => (
+    <View style={styles.listHeader}>
+      <Text style={styles.mainTitle}>My Vehicles</Text>
+      <Text style={styles.mainSubtitle}>These are the license plates associated with your account.</Text>
     </View>
+  );
+
+  const renderFooter = () => (
+    <View style={styles.listFooter}>
+      <TouchableOpacity style={styles.dashedButton} onPress={() => navigation.navigate('CarDetail')}>
+        <View style={styles.dashedIconContainer}>
+          <Ionicons name="add" size={24} color="#C9A25B" />
+        </View>
+        <Text style={styles.dashedButtonText}>Add another vehicle</Text>
+      </TouchableOpacity>
+
+      <View style={styles.infoBox}>
+        <View style={styles.infoIconContainer}>
+          <Ionicons name="information" size={16} color="#FFF" />
+        </View>
+        <View style={styles.infoTextContainer}>
+          <Text style={styles.infoTitle}>Important</Text>
+          <Text style={styles.infoSubtitle}>You can add up to 5 vehicles to your account.</Text>
+        </View>
+      </View>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {loading ? (
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color="#C9A25B" />
+        </View>
+      ) : (
+        <FlatList
+          data={cars}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={renderItem}
+          ListHeaderComponent={renderHeader}
+          ListFooterComponent={renderFooter}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: '#FAFAFA',
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eaeaea',
-  },
-  welcome: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#333',
-  },
-  status: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 4,
-  },
-  logoutBtn: {
-    padding: 8,
-  },
-  logoutText: {
-    color: '#ff3b30',
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  listContainer: {
+  loaderContainer: {
     flex: 1,
-    paddingHorizontal: 20,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    marginVertical: 16,
-  },
-  emptyText: {
-    textAlign: 'center',
-    color: '#888',
-    marginTop: 20,
-    fontSize: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   listContent: {
-    paddingBottom: 80,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 40,
   },
-  card: {
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 8,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#eaeaea',
+  listHeader: {
+    marginBottom: 24,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  mainTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#1C2A3A',
     marginBottom: 8,
   },
-  plate: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  mark: {
-    fontSize: 16,
-    color: '#666',
-  },
-  parking: {
+  mainSubtitle: {
     fontSize: 14,
-    color: '#007AFF',
-    marginTop: 4,
-    fontWeight: '500',
+    color: '#6B7280',
+    lineHeight: 20,
+    paddingRight: 20,
   },
-  addButton: {
-    position: 'absolute',
-    bottom: 30,
-    left: 20,
-    right: 20,
-    backgroundColor: '#007AFF',
-    padding: 16,
-    borderRadius: 8,
+  card: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#F0F0F0',
+    borderRadius: 12,
+    marginBottom: 16,
+    paddingRight: 16,
+    overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.03,
     shadowRadius: 4,
-    elevation: 2,
+    elevation: 1,
   },
-  addButtonText: {
-    color: '#fff',
-    fontSize: 16,
+  cardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  countryPatch: {
+    width: 45,
+    height: 75,
+    backgroundColor: '#0D1E4C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  euStarsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    width: 16,
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  countryText: {
+    color: '#FFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  cardTextContainer: {
+    marginLeft: 16,
+    paddingVertical: 12,
+  },
+  plate: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1C2A3A',
+    marginBottom: 4,
+  },
+  nickname: {
+    fontSize: 14,
+    color: '#8E8E93',
+  },
+  cardRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  primaryBadge: {
+    backgroundColor: '#E6F4EA',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginRight: 12,
+  },
+  primaryBadgeText: {
+    color: '#34A853',
+    fontSize: 12,
     fontWeight: '600',
+  },
+  optionsBtn: {
+    padding: 4,
+  },
+  listFooter: {
+    marginTop: 10,
+  },
+  dashedButton: {
+    borderWidth: 1.5,
+    borderColor: '#E8D5B5',
+    borderStyle: 'dashed',
+    borderRadius: 12,
+    paddingVertical: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 30,
+    backgroundColor: '#FDFBF7',
+  },
+  dashedIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#C9A25B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  dashedButtonText: {
+    color: '#C9A25B',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  infoBox: {
+    flexDirection: 'row',
+    backgroundColor: '#F4F4F5',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'flex-start',
+  },
+  infoIconContainer: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#1C2A3A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+    marginTop: 2,
+  },
+  infoTextContainer: {
+    flex: 1,
+  },
+  infoTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1C2A3A',
+    marginBottom: 4,
+  },
+  infoSubtitle: {
+    fontSize: 13,
+    color: '#6B7280',
+    lineHeight: 18,
   },
 });
 

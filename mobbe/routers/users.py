@@ -17,7 +17,6 @@ def register_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Email or phone number already registered")
     
     hashed_password = auth.get_password_hash(user.password)
-    # is_premium is set to False by default in the model
     db_user = models.User(
         name=user.name, 
         email=user.email, 
