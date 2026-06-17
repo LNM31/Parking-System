@@ -5,7 +5,7 @@ import { apiFetch } from '../api';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 
-const HomeScreen = ({ navigation }) => {
+const VehiclesScreen = ({ navigation }) => {
   const { logout } = useContext(AuthContext);
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -299,4 +299,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default HomeScreen;
+export default VehiclesScreen;
