@@ -47,4 +47,16 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     user = db.query(models.User).filter(models.User.email == email).first()
     if user is None:
         raise credentials_exception
+    
+    # Optional: Attach is_admin property dynamically based on email
+    user.is_admin = user.email.endswith('@admin.com') or user.email == 'admin'
+    
     return user
+
+def get_current_admin(current_user: models.User = Depends(get_current_user)):
+    if not getattr(current_user, 'is_admin', False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough privileges"
+        )
+    return current_user
