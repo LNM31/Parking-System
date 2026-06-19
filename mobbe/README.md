@@ -20,7 +20,7 @@
 
 5. Run the app:
    ```bash
-   uvicorn main:app --reload
+   python3 main.py
    ```
 
 ## Database Initialization

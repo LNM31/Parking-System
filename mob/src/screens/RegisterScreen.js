@@ -32,9 +32,8 @@ const RegisterScreen = ({ navigation }) => {
     setLoading(true);
     try {
       await register(name, email, phoneNr, password);
-      Alert.alert('Success', 'Registration successful! You can now login.', [
-        { text: 'OK', onPress: () => navigation.navigate('Login') }
-      ]);
+      navigation.navigate('Login');
+      Alert.alert('Success', 'Registration successful! You can now login.');
     } catch (e) {
       Alert.alert('Registration Failed', e.message || 'Error occurred');
     } finally {

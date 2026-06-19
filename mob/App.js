@@ -1,5 +1,5 @@
 import React, { useContext } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, View, TouchableOpacity } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -19,7 +19,7 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 const MainTabs = () => {
-  const { userInfo } = useContext(AuthContext);
+  const { userInfo, logout } = useContext(AuthContext);
 
   return (
     <Tab.Navigator
@@ -39,10 +39,15 @@ const MainTabs = () => {
         headerStyle: { backgroundColor: '#FAFAFA' },
         headerShadowVisible: false,
         headerTitleStyle: { fontSize: 18, fontWeight: '700', color: '#1C2A3A' },
+        headerRight: () => (
+          <TouchableOpacity style={{ marginRight: 16 }} onPress={logout}>
+            <Ionicons name="log-out-outline" size={24} color="#1C2A3A" />
+          </TouchableOpacity>
+        ),
       })}
     >
       <Tab.Screen name="DashboardTab" component={DashboardScreen} options={{ title: 'Dashboard' }} />
-      <Tab.Screen name="VehiclesTab" component={VehiclesScreen} options={{ title: 'My Vehicles', headerShown: false }} />
+      <Tab.Screen name="VehiclesTab" component={VehiclesScreen} options={{ title: 'My Vehicles' }} />
       <Tab.Screen name="SimulateTab" component={SimulationScreen} options={{ title: 'Simulation' }} />
       {userInfo?.is_admin && (
         <Tab.Screen name="AdminTab" component={AdminScreen} options={{ title: 'Admin' }} />

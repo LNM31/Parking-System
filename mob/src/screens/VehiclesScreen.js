@@ -21,15 +21,16 @@ const VehiclesScreen = ({ navigation }) => {
         fontWeight: '700',
         color: '#1C2A3A',
       },
-      headerLeft: () => (
-         <TouchableOpacity style={{ marginLeft: 16 }} onPress={() => navigation.canGoBack() ? navigation.goBack() : logout()}>
-            <Ionicons name={navigation.canGoBack() ? "arrow-back" : "log-out-outline"} size={24} color="#1C2A3A" />
-         </TouchableOpacity>
-      ),
+      headerLeft: () => null,
       headerRight: () => (
-         <TouchableOpacity style={{ marginRight: 16 }} onPress={() => navigation.navigate('CarDetail')}>
-            <Ionicons name="add" size={28} color="#C9A25B" />
-         </TouchableOpacity>
+         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+           <TouchableOpacity style={{ marginRight: 16 }} onPress={() => navigation.navigate('CarDetail')}>
+              <Ionicons name="add" size={28} color="#C9A25B" />
+           </TouchableOpacity>
+           <TouchableOpacity style={{ marginRight: 16 }} onPress={logout}>
+              <Ionicons name="log-out-outline" size={24} color="#1C2A3A" />
+           </TouchableOpacity>
+         </View>
       )
     });
   }, [navigation, logout]);
