@@ -97,6 +97,15 @@ void lcd_message(const LcdMessage *msg)
             lcd.print("Acces RESPINS :/");
             parking_logo_bottom();
             break;
+
+        case LCD_LAYOUT_PARKING_FULL:
+            parking_logo_top();
+            lcd.setCursor(4, 1);
+            lcd.print("Parcare plina");
+            lcd.setCursor(5, 2);
+            lcd.print("Reveniti :(");
+            parking_logo_bottom();
+            break;
     }
 }
 

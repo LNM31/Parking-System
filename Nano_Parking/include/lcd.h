@@ -15,6 +15,7 @@ typedef enum {
     LCD_LAYOUT_VALIDATING,        /* "ParKING" + validating plate message      */
     LCD_LAYOUT_ACCESS_GRANTED,    /* "ParKING" + "Accesul este permis!"        */
     LCD_LAYOUT_ACCESS_DENIED,     /* "ParKING" + "Accesul NU este permis!"     */
+    LCD_LAYOUT_PARKING_FULL,      /* "ParKING" + "Parcare plina"               */
 } LcdLayout;
 
 
