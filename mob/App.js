@@ -9,10 +9,11 @@ import { AuthProvider, AuthContext } from './src/AuthContext';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import DashboardScreen from './src/screens/DashboardScreen';
+import BookingsScreen from './src/screens/BookingsScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
 import VehiclesScreen from './src/screens/VehiclesScreen';
 import CarDetailScreen from './src/screens/CarDetailScreen';
 import ReservationScreen from './src/screens/ReservationScreen';
-import SimulationScreen from './src/screens/SimulationScreen';
 import AdminScreen from './src/screens/AdminScreen';
 
 const Stack = createNativeStackNavigator();
@@ -27,8 +28,9 @@ const MainTabs = () => {
         tabBarIcon: ({ focused, color, size }) => {
           let iconName;
           if (route.name === 'DashboardTab') iconName = focused ? 'home' : 'home-outline';
-          else if (route.name === 'VehiclesTab') iconName = focused ? 'car' : 'car-outline';
-          else if (route.name === 'SimulateTab') iconName = focused ? 'hardware-chip' : 'hardware-chip-outline';
+          else if (route.name === 'BookTab') iconName = focused ? 'add-circle' : 'add-circle-outline';
+          else if (route.name === 'BookingsTab') iconName = focused ? 'bookmarks' : 'bookmarks-outline';
+          else if (route.name === 'ProfileTab') iconName = focused ? 'person' : 'person-outline';
           else if (route.name === 'AdminTab') iconName = focused ? 'shield-checkmark' : 'shield-checkmark-outline';
           return <Ionicons name={iconName} size={size} color={color} />;
         },
@@ -46,9 +48,10 @@ const MainTabs = () => {
         ),
       })}
     >
-      <Tab.Screen name="DashboardTab" component={DashboardScreen} options={{ title: 'Dashboard' }} />
-      <Tab.Screen name="VehiclesTab" component={VehiclesScreen} options={{ title: 'My Vehicles' }} />
-      <Tab.Screen name="SimulateTab" component={SimulationScreen} options={{ title: 'Simulation' }} />
+      <Tab.Screen name="DashboardTab" component={DashboardScreen} options={{ title: 'Home' }} />
+      <Tab.Screen name="BookTab" component={ReservationScreen} options={{ title: 'Book' }} />
+      <Tab.Screen name="BookingsTab" component={BookingsScreen} options={{ title: 'My Bookings' }} />
+      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profile' }} />
       {userInfo?.is_admin && (
         <Tab.Screen name="AdminTab" component={AdminScreen} options={{ title: 'Admin' }} />
       )}
@@ -80,8 +83,8 @@ const AppNav = () => {
           // Authenticated Stack
           <>
             <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
+            <Stack.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'My Vehicles' }} />
             <Stack.Screen name="CarDetail" component={CarDetailScreen} options={({ route }) => ({ title: route.params?.car ? 'Edit Car' : 'Add Car' })} />
-            <Stack.Screen name="ReservationNew" component={ReservationScreen} options={{ title: 'Book a Spot' }} />
           </>
         )}
       </Stack.Navigator>

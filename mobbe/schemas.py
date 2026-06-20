@@ -41,12 +41,18 @@ class UserUpdate(BaseModel):
 
 class User(UserBase):
     id: int
+    tokens: int
+    loyalty_sessions: int
     created_at: datetime
     cars: List[Car] = []
     is_admin: Optional[bool] = False
 
     class Config:
         from_attributes = True
+
+class BuyTokensRequest(BaseModel):
+    amount: int
+
 
 class Token(BaseModel):
     access_token: str
@@ -72,19 +78,27 @@ class ParkingStatusResponse(BaseModel):
 
 class ReservationBase(BaseModel):
     start_time: datetime
+    end_time: datetime
     is_recurrent: bool = False
+    name: Optional[str] = None
 
 class ReservationCreate(ReservationBase):
     vehicle_id: Optional[int] = None # Optional, will default to the user's default car if not provided and they have only 1.
+    spot_id: Optional[int] = None
     
 class ReservationUpdate(BaseModel):
-    status: ReservationStatus
+    start_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    vehicle_id: Optional[int] = None
+    spot_id: Optional[int] = None
+    name: Optional[str] = None
 
 class Reservation(ReservationBase):
     id: int
     user_id: int
     vehicle_id: int
     spot_id: int
+    name: Optional[str] = None
     status: ReservationStatus
     created_at: datetime
 
@@ -94,7 +108,7 @@ class Reservation(ReservationBase):
 class AccessLogBase(BaseModel):
     entry_time: datetime
     exit_time: Optional[datetime] = None
-    amount_paid: Optional[Decimal] = Decimal('0.00')
+    tokens_paid: Optional[int] = 0
 
 class AccessLogCreate(BaseModel):
     vehicle_id: int

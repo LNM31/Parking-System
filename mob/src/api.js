@@ -48,3 +48,41 @@ export const apiFetch = async (endpoint, options = {}) => {
     throw error;
   }
 };
+
+export const getUserMe = async () => {
+  return await apiFetch('/users/me', { method: 'GET' });
+};
+
+export const buyTokens = async (amount) => {
+  return await apiFetch('/users/buy_tokens', {
+    method: 'POST',
+    body: { amount },
+  });
+};
+
+export const getAccessHistory = async () => {
+  return await apiFetch('/access/history', { method: 'GET' });
+};
+
+export const getReservationHistory = async () => {
+  return await apiFetch('/reservations/history', { method: 'GET' });
+};
+
+export const getOwnReservations = async () => {
+  return await apiFetch('/reservations/', { method: 'GET' });
+};
+
+export const getAvailableSpots = async (start_time, end_time) => {
+  return await apiFetch(`/parking/available-spots?start_time=${encodeURIComponent(start_time)}&end_time=${encodeURIComponent(end_time)}`, { method: 'GET' });
+};
+
+export const editReservation = async (id, payload) => {
+  return await apiFetch(`/reservations/${id}`, {
+    method: 'PUT',
+    body: payload,
+  });
+};
+
+export const cancelReservation = async (id) => {
+  return await apiFetch(`/reservations/${id}/cancel`, { method: 'PUT' });
+};
