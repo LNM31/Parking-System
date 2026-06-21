@@ -21,7 +21,6 @@ const VehiclesScreen = ({ navigation }) => {
         fontWeight: '700',
         color: '#1C2A3A',
       },
-      headerLeft: () => null,
       headerRight: () => (
          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
            <TouchableOpacity style={{ marginRight: 16 }} onPress={() => navigation.navigate('CarDetail')}>

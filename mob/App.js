@@ -18,6 +18,45 @@ import AdminScreen from './src/screens/AdminScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
+const ProfileStack = createNativeStackNavigator();
+
+const ProfileStackScreen = () => {
+  const { logout } = useContext(AuthContext);
+  return (
+    <ProfileStack.Navigator
+      screenOptions={{
+        headerTitleAlign: 'center',
+        headerStyle: { backgroundColor: '#FAFAFA' },
+        headerShadowVisible: false,
+        headerTitleStyle: { fontSize: 18, fontWeight: '700', color: '#1C2A3A' },
+        headerTintColor: '#1C2A3A',
+      }}
+    >
+      <ProfileStack.Screen 
+        name="Profile" 
+        component={ProfileScreen} 
+        options={{ 
+          title: 'Profile',
+          headerRight: () => (
+            <TouchableOpacity style={{ marginRight: 16 }} onPress={logout}>
+              <Ionicons name="log-out-outline" size={24} color="#1C2A3A" />
+            </TouchableOpacity>
+          )
+        }} 
+      />
+      <ProfileStack.Screen 
+        name="Vehicles" 
+        component={VehiclesScreen} 
+        options={{ title: 'My Vehicles' }} 
+      />
+      <ProfileStack.Screen 
+        name="CarDetail" 
+        component={CarDetailScreen} 
+        options={({ route }) => ({ title: route.params?.car ? 'Edit Car' : 'Add Car' })} 
+      />
+    </ProfileStack.Navigator>
+  );
+};
 
 const MainTabs = () => {
   const { userInfo, logout } = useContext(AuthContext);
@@ -51,7 +90,7 @@ const MainTabs = () => {
       <Tab.Screen name="DashboardTab" component={DashboardScreen} options={{ title: 'Home' }} />
       <Tab.Screen name="BookTab" component={ReservationScreen} options={{ title: 'Book' }} />
       <Tab.Screen name="BookingsTab" component={BookingsScreen} options={{ title: 'My Bookings' }} />
-      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profile' }} />
+      <Tab.Screen name="ProfileTab" component={ProfileStackScreen} options={{ title: 'Profile', headerShown: false }} />
       {userInfo?.is_admin && (
         <Tab.Screen name="AdminTab" component={AdminScreen} options={{ title: 'Admin' }} />
       )}
@@ -83,8 +122,6 @@ const AppNav = () => {
           // Authenticated Stack
           <>
             <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
-            <Stack.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'My Vehicles' }} />
-            <Stack.Screen name="CarDetail" component={CarDetailScreen} options={({ route }) => ({ title: route.params?.car ? 'Edit Car' : 'Add Car' })} />
           </>
         )}
       </Stack.Navigator>
