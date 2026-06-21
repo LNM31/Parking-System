@@ -1,0 +1,45 @@
+services:
+  # MariaDB Database Service
+  db:
+    image: mariadb:latest
+    container_name: mariadb-local
+    environment:
+      MARIADB_ROOT_PASSWORD: password
+      MARIADB_DATABASE: fastapi_db
+    ports:
+      - "3305:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    # 👇 This checks if MariaDB is actually listening before marking it "healthy"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks:
+      - app-network
+
+  # FastAPI Web Service
+  web:
+    build: .
+    container_name: fastapi-app
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    # 👇 Forces FastAPI to wait until the healthcheck above passes
+    depends_on:
+      db:
+        condition: service_healthy
+    # 👇 If it still drops the connection during initialization, it boots back up
+    restart: on-failure
+    networks:
+      - app-network
+
+volumes:
+  mariadb_data:
+
+networks:
+  app-network:
+    driver: bridge
