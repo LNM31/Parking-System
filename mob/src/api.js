@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // 10.0.2.2 is the alias for localhost on Android emulators.
-export const BASE_URL = 'https://6b7fd7a49f15a81a-193-226-10-71.serveousercontent.com';
+export const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://127.0.0.1:8080';
 
+console.log(BASE_URL)
 export const apiFetch = async (endpoint, options = {}) => {
   const token = await AsyncStorage.getItem('userToken');
 
