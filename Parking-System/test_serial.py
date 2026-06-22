@@ -16,7 +16,10 @@ Ex:
   uv run test_serial.py --mode interactive
   uv run test_serial.py --port /dev/ttyACM0 --mode listen
 """
-
+# BAR:EU
+# BAR:ED
+# BAR:XU
+# BAR:XD
 import argparse
 import sys
 import threading

@@ -8,15 +8,17 @@ Fara RapidOCR, fara procesare, fara thread-uri suplimentare.
 Deschizi de pe laptop:  http://IP_RASPBERRY:8081
 """
 
+import io
 import os
 import time
 
-import cv2
 from flask import Flask, Response
 from picamera2 import Picamera2
+from PIL import Image
 
 # ─── Configurare (tinta: usor pe Pi) ──────────────────────────────────────────
-RESOLUTION   = (640, 480)   # rezolutie mica = CPU/banda mici
+# RESOLUTION   = (640, 480)   # rezolutie mica = CPU/banda mici
+RESOLUTION   = (854, 480)   # rezolutie mica = CPU/banda mici
 FPS          = 10           # putine cadre, cat sa vezi ce e in fata camerei
 JPEG_QUALITY = 60           # calitate modesta, suficienta pentru preview
 HOST         = "0.0.0.0"    # vizibil pe toata reteaua locala
@@ -41,15 +43,17 @@ camera = None
 
 def mjpeg_generator():
     period = 1.0 / FPS
-    encode_params = [int(cv2.IMWRITE_JPEG_QUALITY), JPEG_QUALITY]
+    buf = io.BytesIO()
     while True:
         t0 = time.time()
-        frame = camera.capture_array()
-        frame_bgr = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
-        ok, jpg = cv2.imencode(".jpg", frame_bgr, encode_params)
-        if ok:
-            yield (b"--frame\r\n"
-                   b"Content-Type: image/jpeg\r\n\r\n" + jpg.tobytes() + b"\r\n")
+        frame = camera.capture_array()          # RGB888 numpy array
+        img = Image.fromarray(frame)            # PIL nu necesita conversie BGR
+        buf.seek(0)
+        buf.truncate()
+        img.save(buf, format="JPEG", quality=JPEG_QUALITY)
+        jpg = buf.getvalue()
+        yield (b"--frame\r\n"
+               b"Content-Type: image/jpeg\r\n\r\n" + jpg + b"\r\n")
         dt = time.time() - t0
         if dt < period:
             time.sleep(period - dt)
