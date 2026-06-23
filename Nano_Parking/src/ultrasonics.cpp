@@ -64,7 +64,8 @@ void readAllUltrasonics() {
 
 bool is_car_present(int idx)
 {
-  return (readUltrasonic(idx)<ultrasonics[idx].threshold);
+  float res = readUltrasonic(idx);
+  return ((res < ultrasonics[idx].threshold) && res >= 0.0f);
 }
 
 
