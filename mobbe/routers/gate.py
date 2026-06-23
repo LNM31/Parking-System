@@ -11,6 +11,7 @@ Flux:
   iesire : POST /gate/exit         (taie tokens, poate negativ, mereu permis)
 """
 
+import difflib
 import math
 import re
 from datetime import datetime, timedelta
@@ -27,6 +28,11 @@ from database import get_db
 TOKEN_COST_PER_HOUR = 1
 LOYALTY_SESSION_MIN_HOURS = 1
 LOYALTY_SESSIONS_REQUIRED = 3
+
+# Prag de similaritate pentru potrivirea fuzzy a placutei la IESIRE (0..1).
+# 0.8 prinde o eroare OCR de ~1 caracter pe o placuta de 6-7 caractere (ex. I<->K),
+# fara sa accepte placute prea diferite.
+FUZZY_CUTOFF = 0.8
 
 router = APIRouter(prefix="/gate", tags=["gate"])
 
@@ -53,6 +59,39 @@ def _counts(db: Session):
     total = db.query(models.ParkingSpot).count()
     occupied = db.query(models.AccessLog).filter(models.AccessLog.exit_time == None).count()  # noqa: E711
     return total, occupied, max(0, total - occupied)
+
+
+def _open_sessions(db: Session):
+    """Sesiunile deschise (masini aflate inauntru): [(access_log, placuta_normalizata)]."""
+    logs = db.query(models.AccessLog).filter(models.AccessLog.exit_time == None).all()  # noqa: E711
+    return [(log, _norm(log.car.plate_nr)) for log in logs if log.car]
+
+
+def _match_exit_session(sessions, norm_plate):
+    """Alege sesiunea de inchis la iesire, robust la erori OCR.
+
+    sessions: [(log, plate_norm)] (doar masini inauntru).
+    1) potrivire exacta;  2) fuzzy (cea mai apropiata placuta);
+    3) daca e o singura masina inauntru, trebuie sa fie aceea.
+    Intoarce (log, reason) sau (None, reason).
+    """
+    if not sessions:
+        return None, "no_session"
+
+    by_plate = {p: log for log, p in sessions}
+
+    if norm_plate and norm_plate in by_plate:
+        return by_plate[norm_plate], "ok"
+
+    if norm_plate:
+        close = difflib.get_close_matches(norm_plate, list(by_plate), n=1, cutoff=FUZZY_CUTOFF)
+        if close:
+            return by_plate[close[0]], "fuzzy"
+
+    if len(sessions) == 1:                 # o singura masina inauntru -> ea e
+        return sessions[0][0], "single_session"
+
+    return None, "no_match"                # ambiguu: o lasam sa iasa, fara taxare
 
 
 @router.post("/check-entry")
@@ -136,29 +175,41 @@ def confirm_entry(req: PlateRequest, db: Session = Depends(get_db)):
     return {"ok": True, "reason": "ok", "free_spots": free}
 
 
+@router.post("/check-exit")
+def check_exit(req: PlateRequest, db: Session = Depends(get_db)):
+    """Read-only: placuta citita corespunde unei masini aflate inauntru? (fara taxare)
+
+    Poarta tine galben si reincearca pana primeste matched=True, abia apoi deschide
+    -> nu lasam sa iasa o masina pe care nu o putem identifica.
+    """
+    log, reason = _match_exit_session(_open_sessions(db), _norm(req.plate_nr))
+    if log is None:
+        return {"matched": False, "reason": reason, "plate": None}
+    return {"matched": True, "reason": reason, "plate": log.car.plate_nr}
+
+
 @router.post("/exit")
 def gate_exit(req: PlateRequest, db: Session = Depends(get_db)):
-    """Inchide sesiunea + taie tokens (poate negativ). Iesirea e MEREU permisa."""
-    now = datetime.now()
-    car = _find_car(db, req.plate_nr)
-    if not car:
-        _, _, free = _counts(db)
-        return {"allowed": True, "reason": "unknown_plate", "tokens_charged": 0, "free_spots": free}
+    """Inchide sesiunea + taie tokens (poate negativ). Iesirea e MEREU permisa.
 
-    log = db.query(models.AccessLog).filter(
-        models.AccessLog.vehicle_id == car.id,
-        models.AccessLog.exit_time == None,  # noqa: E711
-    ).order_by(models.AccessLog.entry_time.desc()).first()
-    if not log:
+    Potrivirea placutei se face fata de masinile AFLATE INAUNTRU (sesiuni deschise),
+    cu toleranta la erori OCR (vezi _match_exit_session). Asa o citire gresita gen
+    'CJ20DSI' in loc de 'CJ20DSK' nimereste totusi masina corecta.
+    """
+    now = datetime.now()
+    log, reason = _match_exit_session(_open_sessions(db), _norm(req.plate_nr))
+
+    if log is None:
+        # nimic de taxat (no_session / ambiguu) -> o lasam totusi sa iasa
         _, _, free = _counts(db)
-        return {"allowed": True, "reason": "no_session", "tokens_charged": 0, "free_spots": free}
+        return {"allowed": True, "reason": reason, "tokens_charged": 0, "free_spots": free}
 
     log.exit_time = now
     hours = (now - log.entry_time).total_seconds() / 3600.0
     cost = max(0, math.ceil(hours) * TOKEN_COST_PER_HOUR)
     log.tokens_paid = cost
 
-    owner = car.owner
+    owner = log.car.owner
     owner.tokens -= cost          # poate deveni negativ -> penalizare implicita
 
     if hours >= LOYALTY_SESSION_MIN_HOURS:
@@ -175,7 +226,8 @@ def gate_exit(req: PlateRequest, db: Session = Depends(get_db)):
     _, _, free = _counts(db)
     return {
         "allowed": True,
-        "reason": "ok",
+        "reason": reason,                  # ok | fuzzy | single_session
+        "matched_plate": log.car.plate_nr,  # ce placuta a taxat de fapt
         "tokens_charged": cost,
         "tokens_balance": owner.tokens,
         "free_spots": free,

@@ -74,6 +74,16 @@ def confirm_entry(plate):
 
 
 # ─── Iesire ───────────────────────────────────────────────────────────────────
+def check_exit(plate):
+    """Read-only: placuta corespunde unei masini dinauntru? {matched, plate, reason}.
+    La eroare -> matched False (poarta ramane galben, reincearca)."""
+    try:
+        return _post("/gate/check-exit", {"plate_nr": plate or ""})
+    except Exception as e:  # noqa: BLE001
+        log.warning("check_exit: backend indisponibil (%s)", e)
+        return {"matched": False, "reason": "backend_error", "plate": None}
+
+
 def exit_session(plate):
     """Inchide sesiunea + taie tokens. Iesirea e mereu permisa local."""
     try:
