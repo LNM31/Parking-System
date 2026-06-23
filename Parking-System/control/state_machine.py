@@ -3,14 +3,19 @@ Masina de stari a parcarii — transpunerea directa a celor doua diagrame
 (cazul de intrare + cazul de iesire).
 
 Un SINGUR thread o ruleaza: consuma o coada de evenimente (senzori, rezultate OCR,
-plata, RDY) si o proceseaza secvential. Asa, starea portilor are un singur
-proprietar -> fara lock-uri, usor de rationat.
+RDY) si o proceseaza secvential. Asa, starea portilor are un singur proprietar
+-> fara lock-uri, usor de rationat.
 
-Repartizare dispozitive partajate: LCD = doar intrarea, semafor = doar iesirea.
+Repartizare dispozitive: LCD = doar intrarea, semafor = doar iesirea.
 Inchidere bariera pe frontul cazator al senzorului de dupa bariera (0->1->0).
+
+Plata (model tokens): iesirea e MEREU permisa; taxarea se face automat dupa ce
+masina trece (db.exit_session -> taie tokens, poate negativ). Fara push de plata.
+
+Apelurile catre backend (localhost) se fac din acest thread; sunt rapide. Numarul
+de locuri libere e tinut in cache (`self.free`) ca sa nu interogam pe calea critica.
 """
 
-import queue
 from enum import Enum, auto
 
 from . import db
@@ -18,11 +23,10 @@ from . import db
 
 class S(Enum):
     IDLE = auto()
-    VERIFIC = auto()          # OCR + DB in curs
-    RESPINS = auto()          # intrare respinsa: hold pana pleaca masina (SE1:0)
-    FULL = auto()             # parcare plina: hold pana pleaca masina
-    DESCHIS = auto()          # bariera ridicata, astept trecerea masinii
-    ASTEAPTA_PLATA = auto()   # iesire: astept push-ul de plata
+    VERIFIC = auto()      # OCR + verificare backend in curs
+    RESPINS = auto()      # intrare respinsa: hold pana pleaca masina (SE1:0)
+    FULL = auto()         # parcare plina: hold pana pleaca masina
+    DESCHIS = auto()      # bariera ridicata, astept trecerea masinii
 
 
 class Gate:
@@ -45,9 +49,11 @@ class StateMachine:
         self.events = events
         self.entry = Gate("intrare")
         self.exit = Gate("iesire")
+        self.free = None          # locuri libere (cache); aflat la pornire/RDY
 
     # ─── bucla principala (thread unic) ───────────────────────────────────────
     def run(self):
+        self._refresh_free()
         self._sync_displays()
         while True:
             ev = self.events.get()
@@ -56,8 +62,6 @@ class StateMachine:
                 self._on_sensor(ev[1], ev[2])
             elif kind == "ocr_result":
                 self._on_ocr_result(ev[1], ev[2], ev[3])
-            elif kind == "payment":
-                self._on_payment(ev[1])
             elif kind == "rdy":
                 self._on_rdy()
 
@@ -77,7 +81,7 @@ class StateMachine:
         g = self.entry
         if val == 1:
             if g.state == S.IDLE:
-                if db.free_spots() <= 0:
+                if self.free is not None and self.free <= 0:    # "are loc?" (din cache)
                     self.link.lcd("FULL")
                     g.state = S.FULL
                 else:
@@ -97,7 +101,8 @@ class StateMachine:
             g.back_armed = True                     # masina e in dreptul SE2 -> NU inchide
         elif val == 0 and g.back_armed:             # a eliberat zona -> inchide acum
             self.link.barrier("ED")
-            db.register_entry(g.plate)
+            resp = db.confirm_entry(g.plate)        # ocupa locul in DB
+            self._update_free(resp)
             g.reset()
             self._show_spots()
 
@@ -110,7 +115,7 @@ class StateMachine:
                 g.state = S.VERIFIC
                 self.ocr_queue.put("iesire")
         else:  # SX1:0 — masina a plecat din fata barierei
-            if g.state in (S.VERIFIC, S.ASTEAPTA_PLATA):
+            if g.state == S.VERIFIC:
                 g.reset()
                 self.link.semaphore("RED")
 
@@ -123,55 +128,57 @@ class StateMachine:
         elif val == 0 and g.back_armed:
             self.link.barrier("XD")
             self.link.semaphore("RED")
-            db.register_exit(g.plate)
+            resp = db.exit_session(g.plate)         # taie tokens (poate negativ)
+            self._update_free(resp)
             g.reset()
+            self._show_spots()
 
     # ─── rezultate OCR ────────────────────────────────────────────────────────
-    def _on_ocr_result(self, gate, plate, decision):
+    def _on_ocr_result(self, gate, plate, info):
         if gate == "intrare":
             g = self.entry
             if g.state != S.VERIFIC:
                 return                              # masina a plecat intre timp
             g.plate = plate
-            if decision == "granted":
+            self._update_free(info)
+            if info and info.get("authorized"):
                 self.link.barrier("EU")
                 self.link.lcd("GRANTED", "", plate or "")
                 g.state = S.DESCHIS
-            else:
+            elif info and info.get("reason") == "full":
+                self.link.lcd("FULL")
+                g.state = S.FULL
+            else:                                   # unknown_plate / already_inside / eroare
                 self.link.lcd("DENIED", "", plate or "")
                 g.state = S.RESPINS                 # hold, fara re-interogare
-        else:  # iesire
+        else:  # iesire — mereu permisa (nu putem bloca o masina inauntru)
             g = self.exit
             if g.state != S.VERIFIC:
                 return
             g.plate = plate
-            if decision == "paid":
-                self._open_exit()
-            else:
-                self.link.semaphore("RED")
-                g.state = S.ASTEAPTA_PLATA          # astept push de plata
-
-    # ─── plata (push de la backend) ───────────────────────────────────────────
-    def _on_payment(self, plate):
-        g = self.exit
-        if g.state == S.ASTEAPTA_PLATA and g.plate == plate:
-            self._open_exit()
-
-    def _open_exit(self):
-        self.link.barrier("XU")
-        self.link.semaphore("GREEN")
-        self.exit.state = S.DESCHIS
+            self.link.barrier("XU")
+            self.link.semaphore("GREEN")
+            g.state = S.DESCHIS
 
     # ─── reset la repornirea Arduino ──────────────────────────────────────────
     def _on_rdy(self):
         self.entry.reset()
         self.exit.reset()
+        self._refresh_free()
         self._sync_displays()
 
-    # ─── helperi afisaj ───────────────────────────────────────────────────────
+    # ─── helperi ──────────────────────────────────────────────────────────────
+    def _refresh_free(self):
+        f = db.free_spots()
+        self.free = f if f is not None else db.TOTAL_SPOTS   # fallback optimist
+
+    def _update_free(self, resp):
+        if resp and resp.get("free_spots") is not None:
+            self.free = resp["free_spots"]
+
     def _sync_displays(self):
         self._show_spots()
         self.link.semaphore("RED")
 
     def _show_spots(self):
-        self.link.lcd("SPOTS", db.free_spots(), "")
+        self.link.lcd("SPOTS", self.free if self.free is not None else "", "")

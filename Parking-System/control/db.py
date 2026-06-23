@@ -1,65 +1,83 @@
 """
-Acces la baza de date (MariaDB, Docker) + contorul de locuri.
+Client HTTP catre backend-ul `mobbe` (FastAPI + MariaDB, ruleaza pe acelasi Pi).
 
-STARE: stub in-memory. Toata logica reala de DB e marcata cu TODO.
-Interfata e gandita ca sa NU se schimbe cand inlocuim stub-ul cu interogari reale:
-state_machine si ocr_worker depind doar de functiile publice de mai jos.
+Programul de control NU vorbeste direct cu MariaDB, ci prin rutele backend-ului
+(routers/gate.py + /parking/status). Asa logica de DB ramane intr-un singur loc.
+
+Robustete: daca backend-ul nu raspunde, functiile intorc valori sigure
+(intrare -> neautorizat; iesire -> permisa, ca sa nu blocam o masina inauntru).
+
+Foloseste doar stdlib (urllib) ca sa nu adaugam dependinte.
 """
 
-import threading
+import json
+import logging
+import urllib.error
+import urllib.request
 
-# Numarul total de locuri (din diagrama: 6).  TODO: citeste din config/DB.
-TOTAL_SPOTS = 6
+log = logging.getLogger("control.db")
 
-_lock = threading.Lock()
-_occupied = 0                 # contor ocupare (intrari - iesiri)
-_paid: set[str] = set()       # placute care au plata inregistrata pt. sesiunea curenta
+# Backend pe acelasi Pi (vezi mobbe/docker-compose.yml: web pe :8080).
+BASE_URL = "http://127.0.0.1:8080"
+TOTAL_SPOTS = 6           # fallback daca /parking/status nu raspunde
+TIMEOUT = 2.0
 
-# Allowlist pentru intrare. Gol => accepta orice placuta valida (usor de testat).
-# TODO: inlocuieste cu SELECT din tabela de abonati/permisi.
-ALLOWLIST: set[str] = set()
+
+def set_base_url(url: str) -> None:
+    global BASE_URL
+    BASE_URL = url.rstrip("/")
+
+
+def _get(path: str):
+    with urllib.request.urlopen(BASE_URL + path, timeout=TIMEOUT) as r:
+        return json.loads(r.read().decode())
+
+
+def _post(path: str, payload: dict):
+    data = json.dumps(payload).encode()
+    req = urllib.request.Request(
+        BASE_URL + path, data=data,
+        headers={"Content-Type": "application/json"}, method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        return json.loads(r.read().decode())
 
 
 # ─── Locuri ───────────────────────────────────────────────────────────────────
-def free_spots() -> int:
-    with _lock:
-        return TOTAL_SPOTS - _occupied
+def free_spots():
+    """Locuri libere fizic (total - ocupate). None daca backend-ul nu raspunde."""
+    try:
+        s = _get("/parking/status")
+        return max(0, s["total_spots"] - s["occupied_spots"])
+    except Exception as e:  # noqa: BLE001
+        log.warning("free_spots: backend indisponibil (%s)", e)
+        return None
 
 
 # ─── Intrare ──────────────────────────────────────────────────────────────────
-def is_authorized_entry(plate: str | None) -> bool:
-    """Are voie placuta sa intre?  TODO: interogare MariaDB."""
-    if plate is None:
-        return False
-    return (not ALLOWLIST) or (plate in ALLOWLIST)
+def check_entry(plate):
+    """Read-only: {authorized, reason, free_spots}. La eroare -> neautorizat."""
+    try:
+        return _post("/gate/check-entry", {"plate_nr": plate or ""})
+    except Exception as e:  # noqa: BLE001
+        log.warning("check_entry: backend indisponibil (%s)", e)
+        return {"authorized": False, "reason": "backend_error", "free_spots": None}
 
 
-def register_entry(plate: str | None) -> None:
-    """O masina a intrat: ocupa un loc.  TODO: INSERT sesiune in DB."""
-    global _occupied
-    with _lock:
-        _occupied = min(TOTAL_SPOTS, _occupied + 1)
+def confirm_entry(plate):
+    """Ocupa locul (dupa trecerea masinii): {ok, reason, free_spots}."""
+    try:
+        return _post("/gate/confirm-entry", {"plate_nr": plate or ""})
+    except Exception as e:  # noqa: BLE001
+        log.warning("confirm_entry: backend indisponibil (%s)", e)
+        return {"ok": False, "reason": "backend_error", "free_spots": None}
 
 
 # ─── Iesire ───────────────────────────────────────────────────────────────────
-def has_paid(plate: str | None) -> bool:
-    """A platit placuta?  TODO: SELECT plata sesiune din MariaDB."""
-    if plate is None:
-        return False
-    with _lock:
-        return plate in _paid
-
-
-def mark_paid(plate: str) -> None:
-    """Backend-ul a confirmat plata (push).  TODO: e oglinda starii din DB."""
-    with _lock:
-        _paid.add(plate)
-
-
-def register_exit(plate: str | None) -> None:
-    """O masina a iesit: elibereaza un loc.  TODO: UPDATE sesiune in DB."""
-    global _occupied
-    with _lock:
-        _occupied = max(0, _occupied - 1)
-        if plate is not None:
-            _paid.discard(plate)
+def exit_session(plate):
+    """Inchide sesiunea + taie tokens. Iesirea e mereu permisa local."""
+    try:
+        return _post("/gate/exit", {"plate_nr": plate or ""})
+    except Exception as e:  # noqa: BLE001
+        log.warning("exit_session: backend indisponibil (%s)", e)
+        return {"allowed": True, "reason": "backend_error", "tokens_charged": 0, "free_spots": None}

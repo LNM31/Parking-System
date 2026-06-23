@@ -2,7 +2,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database import engine, Base
-from routers import users, cars, parking, reservations, access, admin
+from routers import users, cars, parking, reservations, access, admin, gate
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -23,6 +23,7 @@ app.include_router(parking.router)
 app.include_router(reservations.router)
 app.include_router(access.router)
 app.include_router(admin.router)
+app.include_router(gate.router)
 
 @app.get("/")
 def read_root():

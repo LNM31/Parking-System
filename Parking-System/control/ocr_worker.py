@@ -56,7 +56,13 @@ class OcrWorker:
             except queue.Empty:
                 continue
             plate = self._recognize()
-            self._emit(("ocr_result", gate, plate, self._decide(gate, plate)))
+            if gate == "intrare":
+                # Autorizarea (placuta cunoscuta? loc liber?) o ia backend-ul.
+                info = db.check_entry(plate)
+                self._emit(("ocr_result", "intrare", plate, info))
+            else:
+                # Iesirea e mereu permisa (taxarea se face dupa trecere). FSM doar deschide.
+                self._emit(("ocr_result", "iesire", plate, None))
 
     def _recognize(self):
         """Incearca de cateva ori; intoarce prima placuta valida sau None."""
@@ -73,16 +79,6 @@ class OcrWorker:
                     return plate
             time.sleep(0.3)
         return None
-
-    @staticmethod
-    def _decide(gate: str, plate):
-        """Decizia ce depinde de DB. FSM-ul doar actioneaza pe rezultat."""
-        if gate == "intrare":
-            return "granted" if db.is_authorized_entry(plate) else "denied"
-        else:  # iesire
-            if plate is None:
-                return "unpaid"
-            return "paid" if db.has_paid(plate) else "unpaid"
 
     def stop(self):
         self._stop = True

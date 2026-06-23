@@ -148,7 +148,7 @@ def mode_auto(link):
 
 def main():
     ap = argparse.ArgumentParser(description="Test comunicare RPi <-> Arduino Nano")
-    ap.add_argument("--port", default="/dev/ttyUSB0")
+    ap.add_argument("--port", default="/dev/ttyUSB1")
     ap.add_argument("--baud", type=int, default=9600)
     ap.add_argument("--mode", choices=["auto", "interactive", "listen"], default="auto")
     args = ap.parse_args()
