@@ -9,12 +9,15 @@ Refoloseste pipeline-ul din ANPR/anpr_rpi.py. Import-urile grele (Picamera2,
 RapidOCR) se fac in `run()`, ca importul acestui modul sa nu ceara hardware-ul.
 """
 
+import logging
 import os
 import queue
 import sys
 import time
 
 from . import db
+
+log = logging.getLogger("control.ocr")
 
 # ANPR/ pe sys.path ca sa refolosim pipeline-ul de referinta.
 _ANPR_DIR = os.path.join(os.path.dirname(__file__), "..", "ANPR")
@@ -56,9 +59,11 @@ class OcrWorker:
             except queue.Empty:
                 continue
             plate = self._recognize()
+            log.info("OCR [%s] -> placa=%r", gate, plate)
             if gate == "intrare":
                 # Autorizarea (placuta cunoscuta? loc liber?) o ia backend-ul.
                 info = db.check_entry(plate)
+                log.info("check_entry(%r) -> %s", plate, info)
                 self._emit(("ocr_result", "intrare", plate, info))
             else:
                 # Iesirea e mereu permisa (taxarea se face dupa trecere). FSM doar deschide.

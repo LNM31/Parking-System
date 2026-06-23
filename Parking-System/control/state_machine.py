@@ -16,9 +16,12 @@ Apelurile catre backend (localhost) se fac din acest thread; sunt rapide. Numaru
 de locuri libere e tinut in cache (`self.free`) ca sa nu interogam pe calea critica.
 """
 
+import logging
 from enum import Enum, auto
 
 from . import db
+
+log = logging.getLogger("control.fsm")
 
 
 class S(Enum):
@@ -82,9 +85,11 @@ class StateMachine:
         if val == 1:
             if g.state == S.IDLE:
                 if self.free is not None and self.free <= 0:    # "are loc?" (din cache)
+                    log.info("intrare: SE1=1, parcare plina (free=%s) -> FULL", self.free)
                     self.link.lcd("FULL")
                     g.state = S.FULL
                 else:
+                    log.info("intrare: SE1=1, free=%s -> VERIFIC (OCR)", self.free)
                     self.link.lcd("VALIDATING")
                     g.state = S.VERIFIC
                     self.ocr_queue.put("intrare")
@@ -102,6 +107,7 @@ class StateMachine:
         elif val == 0 and g.back_armed:             # a eliberat zona -> inchide acum
             self.link.barrier("ED")
             resp = db.confirm_entry(g.plate)        # ocupa locul in DB
+            log.info("intrare: SE2 1->0, confirm_entry(%r) -> %s", g.plate, resp)
             self._update_free(resp)
             g.reset()
             self._show_spots()
@@ -111,6 +117,7 @@ class StateMachine:
         g = self.exit
         if val == 1:
             if g.state == S.IDLE:
+                log.info("iesire: SX1=1 -> VERIFIC (OCR)")
                 self.link.semaphore("YELLOW")
                 g.state = S.VERIFIC
                 self.ocr_queue.put("iesire")
@@ -129,6 +136,7 @@ class StateMachine:
             self.link.barrier("XD")
             self.link.semaphore("RED")
             resp = db.exit_session(g.plate)         # taie tokens (poate negativ)
+            log.info("iesire: SX2 1->0, exit_session(%r) -> %s", g.plate, resp)
             self._update_free(resp)
             g.reset()
             self._show_spots()
@@ -142,13 +150,17 @@ class StateMachine:
             g.plate = plate
             self._update_free(info)
             if info and info.get("authorized"):
+                log.info("intrare: %r ACCEPTAT -> deschid", plate)
                 self.link.barrier("EU")
                 self.link.lcd("GRANTED", "", plate or "")
                 g.state = S.DESCHIS
             elif info and info.get("reason") == "full":
+                log.info("intrare: %r -> parcare plina", plate)
                 self.link.lcd("FULL")
                 g.state = S.FULL
             else:                                   # unknown_plate / already_inside / eroare
+                log.info("intrare: %r RESPINS (%s)", plate,
+                         info.get("reason") if info else "eroare")
                 self.link.lcd("DENIED", "", plate or "")
                 g.state = S.RESPINS                 # hold, fara re-interogare
         else:  # iesire — mereu permisa (nu putem bloca o masina inauntru)
@@ -156,6 +168,7 @@ class StateMachine:
             if g.state != S.VERIFIC:
                 return
             g.plate = plate
+            log.info("iesire: %r -> deschid (taxez la trecere)", plate)
             self.link.barrier("XU")
             self.link.semaphore("GREEN")
             g.state = S.DESCHIS

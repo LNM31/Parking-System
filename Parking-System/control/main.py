@@ -15,6 +15,7 @@ Necesita backend-ul `mobbe` pornit (docker compose up) pe --backend.
 """
 
 import argparse
+import logging
 import queue
 import sys
 
@@ -29,7 +30,14 @@ def main():
     ap.add_argument("--port", default="/dev/ttyUSB0")
     ap.add_argument("--baud", type=int, default=9600)
     ap.add_argument("--backend", default="http://127.0.0.1:8080", help="URL backend mobbe")
+    ap.add_argument("--debug", action="store_true", help="logging mai detaliat")
     args = ap.parse_args()
+
+    logging.basicConfig(
+        level=logging.DEBUG if args.debug else logging.INFO,
+        format="%(asctime)s %(name)-12s %(message)s",
+        datefmt="%H:%M:%S",
+    )
 
     db.set_base_url(args.backend)
 
