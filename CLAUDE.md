@@ -25,7 +25,10 @@ Nano** care citește senzorii și acționează hardware-ul. Comentariile din cod
   - `ANPR/anpr_rpi.py` — pipeline OCR de referință (Picamera2 + RapidOCR + validare).
   - `ANPR/validate_number.py` — validare plăcuțe RO.
   - `ANPR/camera_stream.py` — preview MJPEG (debug).
-  - `control/` — **(de creat, Faza 2)** procesul de control: serial_link, state machine, ocr_worker, db, payment_listener.
+  - `control/` — procesul de control (Faza 2): `serial_link.py`, `state_machine.py`,
+    `ocr_worker.py`, `db.py` (stub), `payment.py` (stub HTTP), `main.py`.
+    Rulare: `uv run -m control.main` din `Parking-System/`.
+  - `test_serial.py` — test de comunicare RPi↔Arduino (auto/interactive/listen).
 - `L5_UART/` — test C vechi de serial (referință istorică; nu mai e folosit).
 - Aplicația mobilă + backend: în alt loc; backend-ul vorbește cu MariaDB.
 
@@ -108,9 +111,11 @@ poll): când se înregistrează plata, backend-ul anunță procesul de control �
 - **Faza 1 (Arduino) — FĂCUTĂ**: protocol cadrat, drivere (servo/lcd/ultrasonic/
   semafor), `main.cpp` cu edge-detection round-robin pe senzori, dispecer comenzi,
   HB, RDY. De compilat/testat pe Pi (`pio run`).
-- **Faza 2 (control RPi) — DE FĂCUT**: `Parking-System/control/` (serial_link,
-  state_machine, ocr_worker, main).
-- **Faza 3 — DE FĂCUT**: `db.py` (MariaDB/Docker) + `payment_listener.py` (push).
+- **Faza 2 (control RPi) — FĂCUTĂ (cu stub-uri)**: `control/` complet — coadă unică
+  de evenimente → FSM cu un singur thread (proprietar unic al stării); SerialLink,
+  OcrWorker, PaymentListener (HTTP). De testat end-to-end pe Pi.
+- **Faza 3 — DE FĂCUT**: înlocuiește stub-urile din `db.py` cu MariaDB/Docker real
+  și aliniază `payment.py` la contractul real al backend-ului (mobbe).
 
 ### TODO / necunoscute (marcate `# TODO` în cod)
 - Schema DB + interogările exacte.
