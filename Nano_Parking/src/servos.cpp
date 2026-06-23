@@ -14,6 +14,7 @@ void servos_init() {
     servos[SERVO_ENTRY].attach(SERVO_ENTRY_PIN);
     servos[SERVO_EXIT].attach(SERVO_EXIT_PIN);
     entry_close();
+    exit_close();
 }
 
 void servo_set_angle(int id, int angle) {
