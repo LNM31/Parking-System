@@ -23,6 +23,10 @@ from . import db
 
 log = logging.getLogger("control.fsm")
 
+# La iesire, cate runde de OCR (semafor galben) incercam pe o citire esuata
+# inainte sa deschidem oricum (nu putem bloca o masina inauntru).
+MAX_EXIT_OCR_ATTEMPTS = 2
+
 
 class S(Enum):
     IDLE = auto()
@@ -38,11 +42,13 @@ class Gate:
         self.state = S.IDLE
         self.plate = None
         self.back_armed = False   # am vazut deja "1" pe senzorul de dupa bariera?
+        self.ocr_attempts = 0     # runde OCR esuate (folosit la iesire)
 
     def reset(self):
         self.state = S.IDLE
         self.plate = None
         self.back_armed = False
+        self.ocr_attempts = 0
 
 
 class StateMachine:
@@ -118,6 +124,7 @@ class StateMachine:
         if val == 1:
             if g.state == S.IDLE:
                 log.info("iesire: SX1=1 -> VERIFIC (OCR)")
+                g.ocr_attempts = 0
                 self.link.semaphore("YELLOW")
                 g.state = S.VERIFIC
                 self.ocr_queue.put("iesire")
@@ -167,7 +174,16 @@ class StateMachine:
             g = self.exit
             if g.state != S.VERIFIC:
                 return
-            g.plate = plate
+            if plate is None:                       # OCR n-a citit -> raman galben si reincerc
+                g.ocr_attempts += 1
+                if g.ocr_attempts < MAX_EXIT_OCR_ATTEMPTS:
+                    log.info("iesire: OCR n-a citit (incercarea %d/%d), raman galben",
+                             g.ocr_attempts, MAX_EXIT_OCR_ATTEMPTS)
+                    self.ocr_queue.put("iesire")    # ramane VERIFIC -> semafor galben
+                    return
+                log.info("iesire: OCR n-a citit dupa %d incercari -> deschid oricum",
+                         g.ocr_attempts)
+            g.plate = plate                         # placuta citita SAU None (taxare prin fallback)
             log.info("iesire: %r -> deschid (taxez la trecere)", plate)
             self.link.barrier("XU")
             self.link.semaphore("GREEN")
