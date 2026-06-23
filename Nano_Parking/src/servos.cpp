@@ -4,10 +4,10 @@
 static Servo servos[2];
 
 // Angles (degrees) for open/closed positions — adjust per your gate geometry
-static const int ENTRY_OPEN  = 160;
-static const int ENTRY_CLOSED = 50;
-static const int EXIT_OPEN  = 130;
-static const int EXIT_CLOSED = 70;
+static const int EXIT_OPEN  = 160;
+static const int EXIT_CLOSED = 50;
+static const int ENTRY_OPEN  = 130;
+static const int ENTRY_CLOSED = 180;
 
 
 void servos_init() {
