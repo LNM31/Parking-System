@@ -24,6 +24,8 @@ class User(Base):
     email = Column(String(255), unique=True, index=True, nullable=False)
     phone_nr = Column(String(50), unique=True, index=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
+    tokens = Column(Integer, default=0)
+    loyalty_sessions = Column(Integer, default=0)
     created_at = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
 
     cars = relationship("Car", back_populates="owner")
@@ -58,7 +60,9 @@ class Reservation(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     vehicle_id = Column(Integer, ForeignKey("cars.id", ondelete="RESTRICT"), nullable=False)
     spot_id = Column(Integer, ForeignKey("parking_spots.id", ondelete="RESTRICT"), nullable=False)
+    name = Column(String(255), nullable=True)
     start_time = Column(DateTime, nullable=False)
+    end_time = Column(DateTime, nullable=False)
     status = Column(Enum(ReservationStatus), nullable=False, default=ReservationStatus.PENDING)
     is_recurrent = Column(Boolean, default=False)
     created_at = Column(TIMESTAMP, server_default=text("CURRENT_TIMESTAMP"))
@@ -75,7 +79,7 @@ class AccessLog(Base):
     vehicle_id = Column(Integer, ForeignKey("cars.id", ondelete="CASCADE"), nullable=False)
     entry_time = Column(DateTime, nullable=False)
     exit_time = Column(DateTime, nullable=True)
-    amount_paid = Column(Numeric(10, 2), default=0.00)
+    tokens_paid = Column(Integer, default=0)
     reservation_id = Column(Integer, ForeignKey("reservations.id", ondelete="CASCADE"), nullable=False)
 
     car = relationship("Car", back_populates="access_logs")

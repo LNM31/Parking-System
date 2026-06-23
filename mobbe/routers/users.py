@@ -66,3 +66,13 @@ def update_user_me(user_update: schemas.UserUpdate, current_user: models.User = 
     db.commit()
     db.refresh(current_user)
     return current_user
+
+@router.post("/users/buy_tokens", response_model=schemas.User)
+def buy_tokens(request: schemas.BuyTokensRequest, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    if request.amount <= 0:
+        raise HTTPException(status_code=400, detail="Amount must be positive")
+    
+    current_user.tokens += request.amount
+    db.commit()
+    db.refresh(current_user)
+    return current_user

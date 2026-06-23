@@ -31,4 +31,4 @@ def read_root():
 if __name__ == '__main__':
     # "main:app" assumes this file is named main.py. 
     # Using a string instead of the object allows for hot-reloading if you add reload=True later.
-    uvicorn.run("main:app", host="127.0.0.1", port=8080)
+    uvicorn.run("main:app", host="0.0.0.0", port=8080)

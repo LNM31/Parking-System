@@ -20,13 +20,21 @@ const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [phoneNr, setPhoneNr] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const { register } = useContext(AuthContext);
 
   const handleRegister = async () => {
-    if (!name || !email || !phoneNr || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+    setErrorMessage('');
+    if (!name || !email || !phoneNr || !password || !confirmPassword) {
+      setErrorMessage('Please fill in all fields');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMessage('Passwords do not match');
       return;
     }
     setLoading(true);
@@ -35,7 +43,7 @@ const RegisterScreen = ({ navigation }) => {
       navigation.navigate('Login');
       Alert.alert('Success', 'Registration successful! You can now login.');
     } catch (e) {
-      Alert.alert('Registration Failed', e.message || 'Error occurred');
+      setErrorMessage(e.message || 'Error occurred');
     } finally {
       setLoading(false);
     }
@@ -125,6 +133,31 @@ const RegisterScreen = ({ navigation }) => {
               />
             </TouchableOpacity>
           </View>
+
+          <Text style={styles.inputLabel}>Confirm Password</Text>
+          <View style={styles.inputContainer}>
+            <Ionicons name="lock-closed-outline" size={20} color="#8E8E93" style={styles.inputIcon} />
+            <TextInput
+              style={styles.input}
+              placeholder="Confirm your password"
+              placeholderTextColor="#A0A0A0"
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry={!showConfirmPassword}
+            />
+            <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+              <Ionicons
+                name={showConfirmPassword ? "eye-off-outline" : "eye-outline"}
+                size={20}
+                color="#8E8E93"
+                style={styles.inputIconRight}
+              />
+            </TouchableOpacity>
+          </View>
+
+          {errorMessage ? (
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          ) : null}
 
           <TouchableOpacity style={styles.button} onPress={handleRegister} disabled={loading}>
             {loading ? (
@@ -234,6 +267,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: '#1C2A3A',
+  },
+  errorText: {
+    color: '#FF3B30',
+    fontSize: 14,
+    marginBottom: 10,
+    textAlign: 'center',
   },
   button: {
     backgroundColor: '#C9A25B',

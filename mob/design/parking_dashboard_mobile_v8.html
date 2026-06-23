@@ -1,0 +1,420 @@
+
+<style>
+  :root {
+    --pk-navy: #1F2A37;
+    --pk-slate: #4A5A6A;
+    --pk-gold: #C9A66B;
+    --pk-gold-deep: #A67C3D;
+    --pk-gray: #8D949C;
+    --pk-gold-light: #faf3e6;
+    --pk-bg: #F2F1ED;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .phone {
+    max-width: 380px; margin: 0 auto;
+    background: var(--pk-bg); min-height: 100vh;
+    font-family: var(--font-sans, system-ui, sans-serif);
+    padding-bottom: 80px;
+  }
+
+  /* Top bar */
+  .topbar { background: var(--pk-navy); padding: 18px 20px 20px; }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .greeting { font-size: 13px; color: rgba(255,255,255,0.55); margin-bottom: 2px; }
+  .username { font-size: 17px; font-weight: 500; color: #fff; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--pk-gold);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 500; color: var(--pk-navy);
+  }
+
+  /* Token balance pill */
+  .token-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(201,166,107,0.15);
+    border: 0.5px solid rgba(201,166,107,0.3);
+    border-radius: 20px; padding: 7px 16px;
+    margin-bottom: 14px;
+  }
+  .token-icon { font-size: 16px; color: var(--pk-gold); }
+  .token-label { font-size: 11px; color: rgba(255,255,255,0.5); }
+  .token-value { font-size: 16px; font-weight: 500; color: var(--pk-gold); }
+  .token-divider { width: 0.5px; height: 18px; background: rgba(201,166,107,0.3); margin: 0 2px; }
+  .token-buy { font-size: 11px; color: var(--pk-gold); opacity: 0.75; cursor: pointer; }
+
+  /* Vehicle strip */
+  .vehicle-strip {
+    background: rgba(255,255,255,0.06);
+    border: 0.5px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .car-svg-wrap { width: 44px; flex-shrink: 0; display: flex; align-items: center; }
+  .car-svg-wrap svg { width: 44px; height: auto; fill: rgba(255,255,255,0.75); }
+  .plate {
+    display: inline-flex; align-items: stretch;
+    background: #f5f5f3; border-radius: 6px; overflow: hidden;
+    border: 1.5px solid rgba(255,255,255,0.2); height: 38px; flex-shrink: 0;
+  }
+  .plate-eu {
+    background: #003399; width: 26px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 2px; padding: 3px 4px;
+  }
+  .eu-stars { display: grid; grid-template-columns: repeat(3, 4px); gap: 1px; }
+  .s {
+    width: 4px; height: 4px; background: #FFD700;
+    clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  }
+  .plate-cc { font-size: 8px; font-weight: 500; color: #FFD700; letter-spacing: 0.04em; }
+  .plate-num {
+    display: flex; align-items: center; padding: 0 12px 0 10px;
+    font-size: 18px; font-weight: 500; color: #111;
+    letter-spacing: 0.06em; font-family: var(--font-mono, monospace);
+  }
+  .vehicle-label { flex: 1; }
+  .vehicle-name { font-size: 13px; font-weight: 500; color: #fff; }
+  .vehicle-tag-line { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+
+  .section { padding: 16px 16px 0; }
+  .section-title {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.07em;
+    color: var(--pk-slate); text-transform: uppercase; margin-bottom: 10px;
+  }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .see-all { font-size: 12px; color: var(--pk-gold-deep); cursor: pointer; }
+
+  /* Punch card */
+  .punch-card {
+    background: #fff; border: 0.5px solid rgba(0,0,0,0.07);
+    border-radius: 14px; padding: 14px 16px;
+  }
+  .punch-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .punch-title { font-size: 13px; font-weight: 500; color: var(--pk-navy); }
+  .punch-progress { font-size: 12px; color: var(--pk-gold-deep); font-weight: 500; }
+  .punch-sub { font-size: 11px; color: var(--pk-gray); margin-bottom: 12px; }
+  .punch-cars {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .punch-car {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .punch-car svg { width: 100%; height: auto; }
+  .punch-car.done svg { fill: var(--pk-gold); }
+  .punch-car.empty svg { fill: #dddbd7; }
+  .punch-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+  }
+  .punch-car.done .punch-dot { background: var(--pk-gold); }
+  .punch-car.empty .punch-dot { background: #dddbd7; }
+  .punch-reward {
+    margin-top: 12px; padding-top: 10px;
+    border-top: 0.5px solid rgba(0,0,0,0.06);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .punch-reward i { font-size: 15px; color: var(--pk-gold-deep); }
+  .punch-reward-text { font-size: 11px; color: var(--pk-gray); }
+  .punch-reward-text strong { color: var(--pk-navy); font-weight: 500; }
+
+  /* Active session */
+  .active-card {
+    background: var(--pk-navy); border-radius: 14px;
+    padding: 16px; color: white; position: relative; overflow: hidden;
+  }
+  .active-card::before {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 100px; height: 100px; background: rgba(201,166,107,0.07);
+    border-radius: 50%; transform: translate(30px,-30px);
+  }
+  .active-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(39,180,100,0.18); border: 0.5px solid rgba(39,180,100,0.3);
+    border-radius: 20px; padding: 3px 10px;
+    font-size: 11px; color: #3fd47a; margin-bottom: 10px;
+  }
+  .pulse { width: 6px; height: 6px; border-radius: 50%; background: #3fd47a; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .active-location { font-size: 15px; font-weight: 500; color: #fff; margin-bottom: 3px; }
+  .active-spot { font-size: 12px; color: rgba(255,255,255,0.45); margin-bottom: 14px; }
+  .active-meta { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .meta-label { font-size: 10px; color: rgba(255,255,255,0.4); margin-bottom: 2px; }
+  .meta-value { font-size: 14px; font-weight: 500; color: #fff; }
+  .meta-value.gold { color: var(--pk-gold); }
+  .active-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-outline-white {
+    border: 0.5px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.85); border-radius: 8px; padding: 9px 0;
+    font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-gold {
+    background: var(--pk-gold); color: var(--pk-navy); border: none;
+    border-radius: 8px; padding: 9px 0; font-size: 13px; font-weight: 500;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+
+  .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .qa-card {
+    background: #fff; border: 0.5px solid rgba(0,0,0,0.07);
+    border-radius: 12px; padding: 14px 14px 12px;
+    cursor: pointer; display: flex; flex-direction: column; gap: 8px;
+  }
+  .qa-icon {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: var(--pk-gold-light);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qa-icon i { font-size: 18px; color: var(--pk-gold-deep); }
+  .qa-label { font-size: 13px; font-weight: 500; color: var(--pk-navy); }
+  .qa-sub { font-size: 11px; color: var(--pk-gray); }
+  .qa-card.accent { background: var(--pk-gold); border-color: transparent; }
+  .qa-card.accent .qa-icon { background: rgba(255,255,255,0.28); }
+  .qa-card.accent .qa-icon i { color: var(--pk-navy); }
+  .qa-card.accent .qa-label { color: var(--pk-navy); }
+  .qa-card.accent .qa-sub { color: rgba(31,42,55,0.6); }
+
+  .res-list { display: flex; flex-direction: column; gap: 8px; }
+  .res-card {
+    border-radius: 12px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px; cursor: pointer;
+    border: 0.5px solid transparent;
+  }
+  .res-card.paid { background: #edf7f1; border-color: rgba(26,102,64,0.12); }
+  .res-card.due { background: #fdf6e8; border-color: rgba(166,124,61,0.2); }
+  .res-date-block { min-width: 44px; text-align: center; border-radius: 8px; padding: 6px 4px; }
+  .res-card.paid .res-date-block { background: rgba(26,102,64,0.1); }
+  .res-card.due .res-date-block { background: rgba(166,124,61,0.12); }
+  .res-month { font-size: 10px; font-weight: 500; text-transform: uppercase; }
+  .res-card.paid .res-month { color: #1a6640; }
+  .res-card.due .res-month { color: var(--pk-gold-deep); }
+  .res-day { font-size: 20px; font-weight: 500; line-height: 1.1; }
+  .res-card.paid .res-day { color: #145233; }
+  .res-card.due .res-day { color: #7a5200; }
+  .res-info { flex: 1; min-width: 0; }
+  .res-name { font-size: 13px; font-weight: 500; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .res-card.paid .res-name { color: #145233; }
+  .res-card.due .res-name { color: #7a5200; }
+  .res-detail { font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .res-card.paid .res-detail { color: rgba(26,102,64,0.7); }
+  .res-card.due .res-detail { color: rgba(122,82,0,0.7); }
+  .res-right { text-align: right; flex-shrink: 0; }
+  .res-amount { font-size: 14px; font-weight: 500; }
+  .res-card.paid .res-amount { color: #145233; }
+  .res-card.due .res-amount { color: #7a5200; }
+  .res-status { font-size: 10px; padding: 3px 9px; border-radius: 20px; margin-top: 4px; display: inline-block; font-weight: 500; }
+  .res-card.paid .res-status { background: rgba(26,102,64,0.15); color: #1a6640; }
+  .res-card.due .res-status { background: rgba(166,124,61,0.18); color: var(--pk-gold-deep); }
+
+  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-card {
+    background: #fff; border: 0.5px solid rgba(0,0,0,0.07);
+    border-radius: 12px; padding: 14px;
+  }
+  .stat-label { font-size: 11px; color: var(--pk-gray); margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+  .stat-label i { font-size: 13px; }
+  .stat-value { font-size: 22px; font-weight: 500; color: var(--pk-navy); }
+  .stat-sub { font-size: 11px; color: var(--pk-gray); margin-top: 3px; }
+
+  .bottom-nav {
+    background: #fff; border-top: 0.5px solid rgba(0,0,0,0.08);
+    display: flex; padding: 10px 0 18px; margin-top: 20px;
+  }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+  .nav-item i { font-size: 22px; color: var(--pk-gray); }
+  .nav-item.active i { color: var(--pk-navy); }
+  .nav-item span { font-size: 10px; color: var(--pk-gray); }
+  .nav-item.active span { color: var(--pk-navy); font-weight: 500; }
+</style>
+
+<div class="phone">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div>
+        <p class="greeting">Good morning,</p>
+        <p class="username">Alex Novak</p>
+      </div>
+      <div class="avatar">AN</div>
+    </div>
+
+    <div class="token-pill">
+      <i class="ti ti-coin" aria-hidden="true" class="token-icon" style="font-size:16px;color:var(--pk-gold)"></i>
+      <span class="token-label">Tokens</span>
+      <span class="token-value">124</span>
+      <div class="token-divider"></div>
+      <span class="token-buy">+ Buy tokens</span>
+    </div>
+
+    <div class="vehicle-strip">
+      <div class="car-svg-wrap">
+        <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23L10.17,34.23z M30.38,58.7 l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1 c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7L30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55l0,0 c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55l0,0C52.82,53.49,53.52,52.79,54.38,52.79L54.38,52.79z M89.96,73.15 h14.4c0.85,0,1.55,0.7,1.55,1.55l0,0c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55l0,0 C88.41,73.85,89.1,73.15,89.96,73.15L89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69 c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4 C87.92,60.99,89.7,59.35,92.5,58.7L92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55l0,0c0,0.85-0.7,1.55-1.55,1.55h-14.4 c-0.85,0-1.55-0.7-1.55-1.55l0,0C16.86,73.85,17.56,73.15,18.41,73.15L18.41,73.15z M19.23,31.2h86.82l-3.83-15.92 c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2v0.75V31.2L19.23,31.2z"/></svg>
+      </div>
+      <div class="plate">
+        <div class="plate-eu">
+          <div class="eu-stars">
+            <div class="s"></div><div class="s"></div><div class="s"></div>
+            <div class="s"></div><div class="s"></div><div class="s"></div>
+            <div class="s"></div><div class="s"></div><div class="s"></div>
+          </div>
+          <div class="plate-cc">RO</div>
+        </div>
+        <div class="plate-num">IF 98 XYZ</div>
+      </div>
+      <div class="vehicle-label">
+        <div class="vehicle-name">BMW 3 Series</div>
+        <div class="vehicle-tag-line">Primary vehicle</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Punch card -->
+  <div class="section" style="margin-top:16px;">
+    <div class="punch-card">
+      <div class="punch-header">
+        <span class="punch-title">Loyalty card</span>
+        <span class="punch-progress">7 / 10</span>
+      </div>
+      <p class="punch-sub">Sessions of 3+ hours · 3 more to earn a free token</p>
+      <div class="punch-cars">
+        <div class="punch-car done">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+        <div class="punch-car done">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+        <div class="punch-car done">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+        <div class="punch-car done">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+        <div class="punch-car done">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+        <div class="punch-car done">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+        <div class="punch-car done">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+        <div class="punch-car empty">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+        <div class="punch-car empty">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+        <div class="punch-car empty">
+          <svg viewBox="0 0 122.88 92.02" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.17,34.23c-10.98-5.58-9.72-11.8,1.31-11.15l2.47,4.63l5.09-15.83C21.04,5.65,24.37,0,30.9,0H96 c6.53,0,10.29,5.54,11.87,11.87l3.82,15.35l2.2-4.14c11.34-0.66,12.35,5.93,0.35,11.62l1.95,2.99c7.89,8.11,7.15,22.45,5.92,42.48 v8.14c0,2.04-1.67,3.71-3.71,3.71h-15.83c-2.04,0-3.71-1.67-3.71-3.71v-4.54H24.04v4.54c0,2.04-1.67,3.71-3.71,3.71H4.5 c-2.04,0-3.71-1.67-3.71-3.71V78.2c0-0.2,0.02-0.39,0.04-0.58C-0.37,62.25-2.06,42.15,10.17,34.23z M30.38,58.7l-14.06-1.77c-3.32-0.37-4.21,1.03-3.08,3.89l1.52,3.69c0.49,0.95,1.14,1.64,1.9,2.12c0.89,0.55,1.96,0.82,3.15,0.87l12.54,0.1c3.03-0.01,4.34-1.22,3.39-4C34.96,60.99,33.18,59.35,30.38,58.7z M54.38,52.79h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C52.82,53.49,53.52,52.79,54.38,52.79z M89.96,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C88.41,73.85,89.1,73.15,89.96,73.15z M92.5,58.7l14.06-1.77c3.32-0.37,4.21,1.03,3.08,3.89l-1.52,3.69c-0.49,0.95-1.14,1.64-1.9,2.12c-0.89,0.55-1.96,0.82-3.15,0.87l-12.54,0.1c-3.03-0.01-4.34-1.22-3.39-4C87.92,60.99,89.7,59.35,92.5,58.7z M18.41,73.15h14.4c0.85,0,1.55,0.7,1.55,1.55c0,0.85-0.7,1.55-1.55,1.55h-14.4c-0.85,0-1.55-0.7-1.55-1.55C16.86,73.85,17.56,73.15,18.41,73.15z M19.23,31.2h86.82l-3.83-15.92c-1.05-4.85-4.07-9.05-9.05-9.05H33.06c-4.97,0-7.52,4.31-9.05,9.05L19.23,31.2z"/></svg>
+          <div class="punch-dot"></div>
+        </div>
+      </div>
+      <div class="punch-reward">
+        <i class="ti ti-gift" aria-hidden="true"></i>
+        <span class="punch-reward-text">Complete 10 sessions to earn <strong>1 free token</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Current session -->
+  <div class="section" style="margin-top:16px;">
+    <div class="section-title">Current session</div>
+    <div class="active-card">
+      <div class="active-badge"><div class="pulse"></div> Active</div>
+      <div class="active-location">Central Plaza Garage</div>
+      <div class="active-spot">Level 2 · IF 98 XYZ</div>
+      <div class="active-meta">
+        <div><div class="meta-label">Started</div><div class="meta-value">09:15</div></div>
+        <div><div class="meta-label">Duration</div><div class="meta-value">2h 07m</div></div>
+        <div><div class="meta-label">Running cost</div><div class="meta-value gold">€4.20</div></div>
+      </div>
+      <div class="active-actions">
+        <div class="btn-outline-white"><i class="ti ti-clock-stop" style="font-size:15px" aria-hidden="true"></i> Extend time</div>
+        <div class="btn-gold"><i class="ti ti-square-x" style="font-size:15px" aria-hidden="true"></i> End session</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:18px;">
+    <div class="section-title">Quick actions</div>
+    <div class="quick-actions">
+      <div class="qa-card accent">
+        <div class="qa-icon"><i class="ti ti-circle-plus" aria-hidden="true"></i></div>
+        <div><div class="qa-label">New reservation</div><div class="qa-sub">Book a spot now</div></div>
+      </div>
+      <div class="qa-card">
+        <div class="qa-icon"><i class="ti ti-coin" aria-hidden="true"></i></div>
+        <div><div class="qa-label">Buy tokens</div><div class="qa-sub">Top up balance</div></div>
+      </div>
+      <div class="qa-card">
+        <div class="qa-icon"><i class="ti ti-receipt" aria-hidden="true"></i></div>
+        <div><div class="qa-label">My receipts</div><div class="qa-sub">Download invoices</div></div>
+      </div>
+      <div class="qa-card">
+        <div class="qa-icon"><i class="ti ti-bell" aria-hidden="true"></i></div>
+        <div><div class="qa-label">Notifications</div><div class="qa-sub">Alerts & reminders</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:18px;">
+    <div class="section-header">
+      <div class="section-title" style="margin-bottom:0">Reservations</div>
+      <div class="see-all">See all →</div>
+    </div>
+    <div class="res-list">
+      <div class="res-card paid">
+        <div class="res-date-block"><div class="res-month">JUN</div><div class="res-day">22</div></div>
+        <div class="res-info">
+          <div class="res-name">Airport Terminal North</div>
+          <div class="res-detail"><span><i class="ti ti-clock" style="font-size:11px" aria-hidden="true"></i> 08:00 – 18:00</span></div>
+        </div>
+        <div class="res-right"><div class="res-amount">€15.00</div><div class="res-status">Paid</div></div>
+      </div>
+      <div class="res-card due">
+        <div class="res-date-block"><div class="res-month">JUN</div><div class="res-day">25</div></div>
+        <div class="res-info">
+          <div class="res-name">Mall Underground</div>
+          <div class="res-detail"><span><i class="ti ti-clock" style="font-size:11px" aria-hidden="true"></i> 14:30 – 17:00</span></div>
+        </div>
+        <div class="res-right"><div class="res-amount">€5.50</div><div class="res-status">Due</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:18px;">
+    <div class="section-title">Overview</div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label"><i class="ti ti-calendar" aria-hidden="true"></i> This month</div>
+        <div class="stat-value">€38.20</div>
+        <div class="stat-sub">Total spent</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><i class="ti ti-clock" aria-hidden="true"></i> Total hours</div>
+        <div class="stat-value">14h</div>
+        <div class="stat-sub">June 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active"><i class="ti ti-home" aria-hidden="true"></i><span>Home</span></div>
+    <div class="nav-item"><i class="ti ti-circle-plus" aria-hidden="true"></i><span>Book</span></div>
+    <div class="nav-item"><i class="ti ti-history" aria-hidden="true"></i><span>History</span></div>
+    <div class="nav-item"><i class="ti ti-user" aria-hidden="true"></i><span>Profile</span></div>
+  </div>
+</div>

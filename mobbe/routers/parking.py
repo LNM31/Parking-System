@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
+from typing import List
 from database import get_db
 import models, schemas
 
@@ -32,3 +33,24 @@ def get_parking_status(db: Session = Depends(get_db)):
         "blocked_spots": blocked_spots,
         "available_spots": available_spots
     }
+
+@router.get("/available-spots", response_model=List[schemas.ParkingSpot])
+def get_available_spots(start_time: datetime, end_time: datetime, db: Session = Depends(get_db)):
+    if start_time.tzinfo:
+        start_time = start_time.astimezone().replace(tzinfo=None)
+    if end_time.tzinfo:
+        end_time = end_time.astimezone().replace(tzinfo=None)
+        
+    booked_spot_ids = [
+        r.spot_id for r in db.query(models.Reservation).filter(
+            models.Reservation.status.in_([models.ReservationStatus.PENDING, models.ReservationStatus.ACTIVE]),
+            models.Reservation.end_time > start_time,
+            models.Reservation.start_time < end_time
+        ).all()
+    ]
+    
+    available_spots = db.query(models.ParkingSpot).filter(
+        ~models.ParkingSpot.id.in_(booked_spot_ids) if booked_spot_ids else True
+    ).all()
+    
+    return available_spots

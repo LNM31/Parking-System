@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(255) UNIQUE NOT NULL,
     phone_nr VARCHAR(50) UNIQUE NOT NULL, 
     hashed_password VARCHAR(255) NOT NULL,
+    tokens INT DEFAULT 0,
+    loyalty_sessions INT DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -34,7 +36,9 @@ CREATE TABLE IF NOT EXISTS reservations (
     user_id INT NOT NULL,
     vehicle_id INT NOT NULL,
     spot_id INT NOT NULL,
+    name VARCHAR(255) DEFAULT NULL,
     start_time DATETIME NOT NULL,
+    end_time DATETIME NOT NULL,
     status ENUM('PENDING', 'ACTIVE', 'CHECKED_IN', 'COMPLETED', 'NO_SHOW', 'CANCELLED') NOT NULL DEFAULT 'PENDING',
     is_recurrent BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -49,7 +53,7 @@ CREATE TABLE IF NOT EXISTS access_logs (
     vehicle_id INT NOT NULL,
     entry_time DATETIME NOT NULL,
     exit_time DATETIME DEFAULT NULL,
-    amount_paid DECIMAL(10, 2) DEFAULT 0.00,
+    tokens_paid INT DEFAULT 0,
     reservation_id INT NOT NULL,
     FOREIGN KEY (vehicle_id) REFERENCES cars(id) ON DELETE CASCADE,
     FOREIGN KEY (reservation_id) REFERENCES reservations(id) ON DELETE CASCADE

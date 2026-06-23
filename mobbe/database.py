@@ -2,6 +2,12 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
+# 1. Import the loader
+from dotenv import load_dotenv 
+
+# 2. Load the .env file
+load_dotenv()
+
 # Updated defaults to match your local MariaDB Docker container
 DB_USER = os.getenv("DB_USER", "root")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "password")  # Matches MARIADB_ROOT_PASSWORD
@@ -23,6 +29,8 @@ engine = create_engine(
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
+
+print('PORTL ', DB_PORT)
 
 def get_db():
     db = SessionLocal()

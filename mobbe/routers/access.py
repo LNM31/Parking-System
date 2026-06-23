@@ -3,7 +3,11 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 from database import get_db
 import models, schemas, auth
-from decimal import Decimal
+import math
+
+TOKEN_COST_PER_HOUR = 1
+LOYALTY_SESSION_MIN_HOURS = 1
+LOYALTY_SESSIONS_REQUIRED = 3
 
 router = APIRouter(prefix="/access", tags=["access"])
 
@@ -46,13 +50,15 @@ def entry(access: schemas.AccessLogCreate, db: Session = Depends(get_db), curren
             ~models.ParkingSpot.id.in_(occupied_spots) if occupied_spots else True
         ).first()
         
-        if not available_spot:
+        total_spots = db.query(models.ParkingSpot).count()
+        if len(occupied_spots) >= total_spots:
             raise HTTPException(status_code=400, detail="Parking is completely full")
             
         dummy_res = models.Reservation(
             user_id=current_user.id,
             vehicle_id=car.id,
             spot_id=available_spot.id,
+            name="Spontaneous Entry",
             start_time=now,
             status=models.ReservationStatus.CHECKED_IN
         )
@@ -87,10 +93,20 @@ def exit(log_id: int, db: Session = Depends(get_db), current_user: models.User =
         
     log.exit_time = now
     
-    # Estimate amount (e.g. 10 units per hour)
+    # Estimate cost in tokens
     duration = now - log.entry_time
-    hours = duration.total_seconds() / 3600
-    log.amount_paid = Decimal(str(round(hours * 10, 2))) # 10 currency per hour
+    hours = duration.total_seconds() / 3600.0
+    cost_tokens = math.ceil(hours) * TOKEN_COST_PER_HOUR
+    
+    log.tokens_paid = cost_tokens
+    current_user.tokens -= cost_tokens # Can be negative
+
+    # Loyalty logic
+    if hours >= LOYALTY_SESSION_MIN_HOURS:
+        current_user.loyalty_sessions += 1
+        if current_user.loyalty_sessions >= LOYALTY_SESSIONS_REQUIRED:
+            current_user.loyalty_sessions = 0
+            current_user.tokens += 1
     
     # Update reservation status
     if log.reservation:
@@ -100,20 +116,9 @@ def exit(log_id: int, db: Session = Depends(get_db), current_user: models.User =
     db.refresh(log)
     return log
 
-@router.post("/{log_id}/pay", response_model=schemas.MockPaymentResponse)
-def mock_payment(log_id: int, db: Session = Depends(get_db), current_user: models.User = Depends(auth.get_current_user)):
-    log = db.query(models.AccessLog).filter(models.AccessLog.id == log_id).first()
-    if not log:
-        raise HTTPException(status_code=404, detail="Access log not found")
-        
-    if log.car.user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Not authorized")
-        
-    if log.exit_time is None:
-        raise HTTPException(status_code=400, detail="You must exit before paying")
-        
-    return {
-        "success": True,
-        "amount_paid": log.amount_paid,
-        "message": f"Successfully paid {log.amount_paid}"
-    }
+@router.get("/history", response_model=list[schemas.AccessLog])
+def get_access_history(db: Session = Depends(get_db), current_user: models.User = Depends(auth.get_current_user)):
+    user_cars = db.query(models.Car).filter(models.Car.user_id == current_user.id).all()
+    car_ids = [car.id for car in user_cars]
+    logs = db.query(models.AccessLog).filter(models.AccessLog.vehicle_id.in_(car_ids)).order_by(models.AccessLog.entry_time.desc()).all()
+    return logs

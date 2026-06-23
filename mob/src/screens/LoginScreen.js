@@ -20,18 +20,20 @@ const LoginScreen = ({ navigation }) => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const { login } = useContext(AuthContext);
 
   const handleLogin = async () => {
+    setErrorMessage('');
     if (!username || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+      setErrorMessage('Please fill in all fields');
       return;
     }
     setLoading(true);
     try {
       await login(username, password);
     } catch (e) {
-      Alert.alert('Login Failed', e.message || 'Invalid credentials');
+      setErrorMessage(e.message || 'Invalid credentials');
     } finally {
       setLoading(false);
     }
@@ -101,6 +103,10 @@ const LoginScreen = ({ navigation }) => {
               />
             </TouchableOpacity>
           </View>
+
+          {errorMessage ? (
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          ) : null}
 
           <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
             {loading ? (
@@ -210,6 +216,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: '#1C2A3A',
+  },
+  errorText: {
+    color: '#FF3B30',
+    fontSize: 14,
+    marginBottom: 10,
+    textAlign: 'center',
   },
   passwordHeader: {
     flexDirection: 'row',
