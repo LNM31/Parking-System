@@ -61,6 +61,11 @@ const ReservationScreen = ({ route, navigation }) => {
     fetchSpots();
   }, [startDate, endDate]);
 
+  const toLocalISOString = (date) => {
+    const pad = (num) => num.toString().padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  };
+
   const fetchVehicles = async () => {
     try {
       const data = await apiFetch('/cars/', { method: 'GET' });
@@ -77,7 +82,7 @@ const ReservationScreen = ({ route, navigation }) => {
     if (endDate <= startDate) return;
     setFetchingSpots(true);
     try {
-      const spots = await getAvailableSpots(startDate.toISOString(), endDate.toISOString());
+      const spots = await getAvailableSpots(toLocalISOString(startDate), toLocalISOString(endDate));
       setAvailableSpots(spots);
       
       // If we had a spot selected but it's no longer available, deselect it (unless it's our own spot in edit mode)
@@ -115,8 +120,8 @@ const ReservationScreen = ({ route, navigation }) => {
       
       const payload = {
         name: name || undefined,
-        start_time: startDate.toISOString(),
-        end_time: endDate.toISOString(),
+        start_time: toLocalISOString(startDate),
+        end_time: toLocalISOString(endDate),
         is_recurrent: isRecurrent,
         spot_id: selectedSpot || undefined,
       };
@@ -127,9 +132,14 @@ const ReservationScreen = ({ route, navigation }) => {
 
       if (editData) {
         await editReservationApi(editData.id, payload);
-        Alert.alert('Success', 'Reservation updated successfully!', [
-          { text: 'OK', onPress: () => navigation.navigate('DashboardTab') }
-        ]);
+        if (Platform.OS === 'web') {
+          alert('Reservation updated successfully!');
+          navigation.navigate('BookingsTab');
+        } else {
+          Alert.alert('Success', 'Reservation updated successfully!', [
+            { text: 'OK', onPress: () => navigation.navigate('BookingsTab') }
+          ]);
+        }
         // Clear params to reset form on next visit
         navigation.setParams({ editReservation: undefined });
       } else {
@@ -137,12 +147,21 @@ const ReservationScreen = ({ route, navigation }) => {
           method: 'POST',
           body: payload
         });
-        Alert.alert('Success', 'Reservation created successfully!', [
-          { text: 'OK', onPress: () => navigation.navigate('DashboardTab') }
-        ]);
+        if (Platform.OS === 'web') {
+          alert('Reservation created successfully!');
+          navigation.navigate('BookingsTab');
+        } else {
+          Alert.alert('Success', 'Reservation created successfully!', [
+            { text: 'OK', onPress: () => navigation.navigate('BookingsTab') }
+          ]);
+        }
       }
     } catch (e) {
-      Alert.alert('Error', e.message || 'Failed to process reservation');
+      if (Platform.OS === 'web') {
+        alert(e.message || 'Failed to process reservation');
+      } else {
+        Alert.alert('Error', e.message || 'Failed to process reservation');
+      }
     } finally {
       setLoading(false);
     }
@@ -175,7 +194,7 @@ const ReservationScreen = ({ route, navigation }) => {
             <View style={styles.webInputWrap}>
               {createElement('input', {
                 type: 'datetime-local',
-                value: new Date(startDate.getTime() - startDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16),
+                value: toLocalISOString(startDate).slice(0, 16),
                 onChange: (e) => setStartDate(new Date(e.target.value)),
                 style: { flex: 1, padding: 12, border: '1px solid #E5E7EB', borderRadius: 12, fontSize: 15 }
               })}
@@ -203,7 +222,7 @@ const ReservationScreen = ({ route, navigation }) => {
             <View style={styles.webInputWrap}>
               {createElement('input', {
                 type: 'datetime-local',
-                value: new Date(endDate.getTime() - endDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16),
+                value: toLocalISOString(endDate).slice(0, 16),
                 onChange: (e) => setEndDate(new Date(e.target.value)),
                 style: { flex: 1, padding: 12, border: '1px solid #E5E7EB', borderRadius: 12, fontSize: 15 }
               })}
